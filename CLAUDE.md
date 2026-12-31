@@ -368,6 +368,8 @@ conda run -n soundbearing pytest
 
 ## 11. Creating the project on GitHub
 
+**Status: done on 31 December 2026.** The repository is <https://github.com/aish21/soundbearing>. Sections 11.1 to 11.5 and 11.8 have been run; do not run them again. They stay here as the record of how the repository was set up. One part of section 11.6 is still open; see the note there.
+
 **Ask the owner before running any command in this section.**
 
 Settings:
@@ -482,9 +484,11 @@ foreach ($p in $phases) {
 
 A rerun fails on milestones that already exist.
 
-Then open one issue per item in the Phase 0 checklist (section 8), each labelled `phase-0` and assigned to the Phase 0 milestone.
+Then open one issue per item in the Phase 0 checklist (section 8), each labelled `phase-0` and assigned to the Phase 0 milestone. These are issues #1 to #7; issue #N tracks checklist item N.
 
 ### 11.6 Protect `main`
+
+**Status on 31 December 2026:** the ruleset `protect-main` is active on the default branch with an empty bypass list. It requires a pull request (0 approvals) and blocks force pushes and deletion. A direct push to `main` was tested and rejected. **Still open:** it does not yet require the `test` status check, so a pull request can be merged while CI is failing.
 
 Do this after the first CI run, so that the check can be selected. In the repository's **Settings → Rules → Rulesets**, add a ruleset with enforcement set to **Active**, targeting `main`, that:
 
@@ -547,8 +551,11 @@ Already agreed: the name SoundBearing, MIT licence, public from the first commit
 ## 13. Current state
 
 - Planning is complete; this file is the agreed design.
-- The initial scaffold exists: an empty package, one placeholder test and CI configuration.
+- The repository is public at <https://github.com/aish21/soundbearing>, created on 31 December 2026.
+- The initial scaffold is the first commit (`30e5dde`): an empty package, one placeholder test and CI configuration. CI passed on it. The test only shows that the package installs and imports.
+- Topics, merge settings (merge commits only), 10 labels and 7 milestones are in place. The Phase 0 checklist is tracked as issues #1 to #7.
+- `main` is protected by the ruleset `protect-main`: changes need a pull request, and force pushes and deletion are blocked. The ruleset does not yet require the `test` status check (section 11.6).
 - No pipeline code or measurements exist yet.
-- **Next action:** create the repository on GitHub (section 11), then start Phase 0 (section 8).
+- **Next action:** add the `test` status check to the ruleset, then start Phase 0 (section 8) once the owner approves it.
 
 Keep this section up to date at the end of every phase.
