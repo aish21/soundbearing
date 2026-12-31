@@ -26,9 +26,9 @@ Latency, direction error and label accuracy will be measured and published in [d
 
 ## Who wrote what
 
-Everything in the repository so far was written by a coding agent (Claude Code), apart from the design in [CLAUDE.md](CLAUDE.md), which was AI-assisted.
+The code in this repository is written by a coding agent (Claude Code). Aishwarya Singh directs it: she decides what is built and how, and reviews every line before it is merged. The design in [CLAUDE.md](CLAUDE.md) was AI-assisted.
 
-The plan is for Aishwarya Singh to write the core of the pipeline: capture, onset detection, direction, audio features, classifier inference and urgency ranking. [docs/AUTHORSHIP.md](docs/AUTHORSHIP.md) records who actually wrote each part.
+[docs/AUTHORSHIP.md](docs/AUTHORSHIP.md) records who wrote each part, and [decision 0002](docs/decisions/0002-authorship-model.md) explains the arrangement. The interview notes in [docs/interview/](docs/interview/) are written by her alone; there are none yet.
 
 ## Development setup
 

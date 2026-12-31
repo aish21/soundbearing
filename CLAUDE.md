@@ -20,7 +20,7 @@ It is inspired by the owner's earlier research project, VirtualEYE (IEEE CAI 202
 SoundBearing has two purposes, and both are requirements:
 
 1. **Help deaf and hard-of-hearing players.**
-2. **Prove the owner's engineering skill.** It is a portfolio and interview-preparation project. Anyone can now generate a plausible-looking repository with a coding agent, so this one must contain evidence that cannot be generated: measurements, recorded decisions, documented failures, real users and code the owner wrote and can defend. Section 10 sets out how. A finished feature that the owner cannot explain on a whiteboard counts as a failure of this project, even if it works.
+2. **Prove the owner's engineering skill.** It is a portfolio and interview-preparation project. Anyone can now generate a plausible-looking repository with a coding agent, so this one must contain evidence that cannot be generated: measurements, recorded decisions, documented failures, real users and code the owner directed, reviewed line by line and can defend. Section 10 sets out how. A finished feature that the owner cannot explain on a whiteboard counts as a failure of this project, even if it works.
 
 ### Why it is not just another sound radar
 
@@ -237,7 +237,7 @@ None of the following has been verified. Answer each with evidence before Phase 
 6. **Baseline classifier.** Does an off-the-shelf pretrained audio model run on the CPU fast enough to leave headroom for the game? Measure inference time per window.
 7. **Model licences.** Are the candidate models' licences compatible with this repository's licence?
 
-**Who writes the checks:** the owner writes the capture check (item 2). Claude Code writes the others.
+**Who writes the checks:** Claude Code writes all of them, directed by the owner (section 10). She reviews each one line by line before it is merged.
 
 Phase 0 code is throwaway. Keep it in `spikes/` and do not build on it. The scripts are committed, because they are the evidence for each answer; their output goes in `spikes/output/`, which Git ignores.
 
@@ -258,40 +258,43 @@ Phase 0 code is throwaway. Keep it in `spikes/` and do not build on it. The scri
 
 ### Proof of skill (read this before writing any code)
 
-The owner must finish this project able to rebuild and defend every core part unaided. Claude Code's default role on the core is **tutor and reviewer, not author**.
+The owner does not write code in this project. She directs it: she decides what is built and how, and nothing is merged until she understands every line. Claude Code writes the code. This changed on 31 December 2026; the original plan was for the owner to write the core herself. See `docs/decisions/0002-authorship-model.md`.
 
-#### Who writes what
+She must still finish this project able to explain and defend every core part unaided. On the core, Claude Code is therefore **author and tutor**: writing the code is half the job, and making sure she can defend it is the other half.
 
-| Area | Written by | Claude Code's role |
+#### Who does what
+
+| Area | Written by | The owner's part |
 |---|---|---|
-| Ring buffer and capture loop | Owner | Explain, review, suggest tests |
-| Onset detection | Owner | Explain, review, suggest tests |
-| Direction and distance estimation | Owner | Explain, review, suggest tests |
-| Audio features (e.g. mel spectrogram), written from scratch once before any library is used | Owner | Explain, check against a reference |
-| Classifier inference hot path | Owner | Explain, review |
-| Urgency rules engine | Owner | Explain, review |
-| Training loop and evaluation code | Owner, with help | Pair on it; owner types and decides |
-| Phase 0 checks | Owner: capture check. Claude Code: the rest | See section 8 |
-| Scaffolding, configuration, CI, packaging | Claude Code | Author |
-| Test harness plumbing, benchmark report generation | Claude Code | Author; owner reviews |
-| Overlay window boilerplate | Claude Code | Author; owner owns the display logic |
-| Documentation drafts | Claude Code | Draft; owner edits into her own words |
+| Ring buffer and capture loop | Claude Code | Decides the design, reviews every line, defends it |
+| Onset detection | Claude Code | Same |
+| Direction and distance estimation | Claude Code | Same |
+| Audio features (e.g. mel spectrogram), written from scratch once and checked against a reference before any library is used | Claude Code | Same |
+| Classifier inference hot path | Claude Code | Same |
+| Urgency rules engine | Claude Code | Same |
+| Training loop and evaluation code | Claude Code | Same, and decides the experiments and what counts as a good result |
+| Test-cell mod, dataset building, `events.py`, vibration, music cues | Claude Code | Same |
+| Overlay window | Claude Code | Reviews; decides the display logic |
+| Phase 0 checks | Claude Code | Reviews each check and its evidence |
+| Scaffolding, configuration, CI, packaging, test harness, benchmark reports | Claude Code | Reviews |
+| Documentation drafts | Claude Code | Edits into her own words |
+| Design decisions, interview notes, defence answers, whiteboard checks | Owner | Claude Code asks, checks and records; it never writes her answers |
 
-If the owner asks Claude Code to write a core part ("just do it"), confirm once, then do it and record it in the authorship ledger. If unsure which side a task falls on, ask. The test-cell mod, dataset building, `events.py`, vibration and music cues are not assigned yet; agree who writes each when its phase begins.
+Do not start a core component without an instruction from the owner. If she later decides to write a part herself, record that in the authorship ledger.
 
-#### Tutor mode for core work
+#### Directed mode for core work
 
 For each core component, in this order:
 
-1. **Primer.** Explain the concept from intuition to formal detail, with one worked example. Do not show an implementation.
-2. **Owner designs.** She writes a short design note (inputs, outputs, data structures, complexity, failure cases). Review it and ask questions; do not rewrite it.
-3. **Owner implements.** Give hints on request, smallest hint first. Never paste a full solution to a core part.
-4. **Review.** Review her code as a senior engineer would: correctness, edge cases, performance, tests. Point to the problem; let her fix it.
+1. **Primer.** Explain the concept from intuition to formal detail, with one worked example. Do not show an implementation yet.
+2. **Design.** Draft a short design note (inputs, outputs, data structures, complexity, failure cases) that sets out the real options and their trade-offs. The owner questions it and decides. The note records her decisions and her reasons.
+3. **Implementation.** Write the code in pieces small enough to review in one sitting, with tests.
+4. **Walkthrough.** Go through the code with her line by line. She asks until she can explain each line, and directs any changes. Code she cannot explain is simplified or explained again; it is not merged.
 5. **Defence.** Ask five interview-style questions about it, each going one level deeper ("why that buffer size?", "what breaks with two sounds at once?", "what changes at ten times the load?"). Record the questions and her answers.
 
 #### Records that make the skill visible
 
-- **Authorship ledger** (`docs/AUTHORSHIP.md`): one row per module saying who wrote it (owner, AI-assisted or AI-written). Update it in every pull request. The pull request template has an "Authorship" field.
+- **Authorship ledger** (`docs/AUTHORSHIP.md`): one row per module saying who wrote it (owner, AI-assisted or AI-written) and, for core modules, whether her walkthrough and defence are done. Update it in every pull request. The pull request template has an "Authorship" field.
 - **Commit trailers:** commits containing AI-written code carry a `Co-Authored-By` trailer. Commits the owner wrote alone do not. Trailers are self-declared, so they support an authorship claim but do not prove it; the design notes, defence answers and whiteboard checks carry the rest. Merge pull requests with merge commits, never by squashing, so the split stays visible.
 - **Interview notes** (`docs/interview/phase-N.md`), written by the owner at the end of each phase:
   - the design question this phase answers, as an interviewer would ask it;
@@ -325,7 +328,7 @@ Aim for at least one of each before Phase 6 closes:
 
 #### Honesty
 
-The README states plainly which parts were written by the owner and which by a coding agent, and links to the ledger. Never describe AI-written code as the owner's, and never inflate a result.
+The README states plainly which parts were written by the owner and which by a coding agent, and links to the ledger. Never describe AI-written code as the owner's: directing and reviewing are described as directing and reviewing, not as writing. Never inflate a result.
 
 ### Workflow
 

@@ -14,6 +14,7 @@
 
 <!-- For each part: owner, AI-assisted or AI-written. -->
 
+- [ ] The owner has reviewed every changed line and can explain it
 - [ ] `docs/AUTHORSHIP.md` is up to date
 - [ ] Commits containing AI-written code carry a `Co-Authored-By` trailer
 - [ ] No game assets, recordings or model weights are included
