@@ -1,0 +1,33 @@
+# Game assets and recordings: never commit
+data/
+recordings/
+extracted/
+*.bsa
+*.fuz
+*.xwm
+
+# Audio anywhere except test fixtures
+*.wav
+*.flac
+*.mp3
+*.ogg
+*.m4a
+!tests/fixtures/**/*.wav
+!tests/fixtures/**/*.flac
+!tests/fixtures/**/*.mp3
+!tests/fixtures/**/*.ogg
+!tests/fixtures/**/*.m4a
+
+# Model weights (pending owner's decision, CLAUDE.md section 9)
+*.onnx
+*.pt
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Phase 0 output (the scripts are tracked)
+spikes/output/

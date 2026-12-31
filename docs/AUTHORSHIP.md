@@ -1,0 +1,26 @@
+# Authorship ledger
+
+Who wrote each part of this repository. Updated in every pull request.
+
+- **Owner:** written by Aishwarya Singh, without AI-written code.
+- **AI-assisted:** written by the owner and a coding agent together.
+- **AI-written:** written by a coding agent (Claude Code), then reviewed by the owner.
+
+No pipeline code exists yet. Every scaffold file is AI-written, except the design in `CLAUDE.md`, which is AI-assisted.
+
+| Part | Authorship | Notes |
+|---|---|---|
+| `CLAUDE.md` | AI-assisted | Project design and working rules |
+| `README.md` | AI-written | |
+| `LICENSE` | AI-written | Standard MIT text, added by the agent |
+| `.gitignore` | AI-written | |
+| `pyproject.toml` | AI-written | |
+| `src/soundbearing/__init__.py` | AI-written | Version only |
+| `tests/test_package.py` | AI-written | Placeholder; tests no behaviour |
+| `.github/workflows/ci.yml` | AI-written | |
+| `.github/pull_request_template.md` | AI-written | |
+| `docs/AUTHORSHIP.md` | AI-written | |
+| `docs/decisions/0001-project-name.md` | AI-written | The owner made the decision |
+| `docs/failures/README.md` | AI-written | |
+| `docs/results/README.md` | AI-written | |
+| `docs/interview/README.md` | AI-written | The notes themselves are written by the owner |
