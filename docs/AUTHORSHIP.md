@@ -24,6 +24,7 @@ No pipeline code exists yet. Every scaffold file is AI-written, except the desig
 | `docs/AUTHORSHIP.md` | AI-written | |
 | `docs/decisions/0001-project-name.md` | AI-written | The owner made the decision |
 | `docs/decisions/0002-authorship-model.md` | AI-written | The owner made the decision |
+| `docs/decisions/0003-model-licences.md` | AI-written | Licence research for issue #7 |
 | `docs/failures/README.md` | AI-written | |
 | `docs/results/README.md` | AI-written | |
 | `docs/interview/README.md` | AI-written | The notes themselves are written by the owner |
