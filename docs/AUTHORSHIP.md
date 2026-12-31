@@ -28,5 +28,7 @@ No pipeline code exists yet. Every scaffold file is AI-written, except the desig
 | `docs/failures/README.md` | AI-written | |
 | `docs/results/README.md` | AI-written | |
 | `docs/results/phase-0-baseline-classifier.md` | AI-written | |
+| `docs/results/phase-0-sound-extraction.md` | AI-written | |
+| `spikes/04_extract_sounds.py` | AI-written | Throwaway check for issue #4 |
 | `spikes/06_baseline_classifier/` | AI-written | Throwaway check for issue #6; loads the models with their authors' code, which is downloaded, not included |
 | `docs/interview/README.md` | AI-written | The notes themselves are written by the owner |
