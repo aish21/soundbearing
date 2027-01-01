@@ -18,15 +18,15 @@ flowchart LR
     O[Other programs] --> M
     M --> S[Monitor or headphones]
     M -. "everything, about 18 ms" .-> B[SoundBearing capture]
-    G -. "game only, about 65 ms" .-> B
+    G -. "game only, 50 to 65 ms" .-> B
     B --> V[Overlay window]
     V --> P((Player))
     S --> P
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
-    classDef planned fill:#d9d9d9,stroke:#666,color:#000
+    classDef checking fill:#f5c542,stroke:#8a6d00,color:#000
     class B done
-    class V planned
+    class V checking
 ```
 
 **What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-0-capture.md). SoundBearing will use both: the fast one for the direction, the clean one for the name ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)).
@@ -50,8 +50,8 @@ flowchart LR
     classDef checking fill:#f5c542,stroke:#8a6d00,color:#000
     classDef planned fill:#d9d9d9,stroke:#666,color:#000
     class C1,C2 done
-    class K checking
-    class R1,R2,N,D,F,U,V planned
+    class K,D,V checking
+    class R1,R2,N,F,U planned
 ```
 
 **What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will. Every part also writes timestamped events to a log, which is how latency is measured.
