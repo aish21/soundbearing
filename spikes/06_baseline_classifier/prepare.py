@@ -64,17 +64,21 @@ def download(work: Path) -> None:
     for name, (url, expected) in FILES.items():
         path = work / name
         if not path.exists():
-            urllib.request.urlretrieve(url, path)
+            # Rename only when complete, so an interrupted download is not mistaken for the file.
+            partial = work / f"{name}.partial"
+            urllib.request.urlretrieve(url, partial)
+            partial.replace(path)
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
         if actual != expected:
             raise SystemExit(f"{name}: checksum is {actual}, expected {expected}")
     for name, (url, commit) in REPOS.items():
-        path = work / name
-        if not path.exists():
-            subprocess.run(["git", "init", "-q", str(path)], check=True)
-            fetch = ["git", "-C", str(path), "fetch", "-q", "--depth", "1", url, commit]
-            subprocess.run(fetch, check=True)
-            subprocess.run(["git", "-C", str(path), "checkout", "-q", "FETCH_HEAD"], check=True)
+        git = ["git", "-C", str(work / name)]
+        subprocess.run(["git", "init", "-q", str(work / name)], check=True)  # safe to repeat
+        # Compare commits, not folders: a failed fetch leaves a folder with nothing in it.
+        head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True)
+        if head.stdout.strip() != commit:
+            subprocess.run([*git, "fetch", "-q", "--depth", "1", url, commit], check=True)
+            subprocess.run([*git, "checkout", "-q", "FETCH_HEAD"], check=True)
 
 
 def export(model: torch.nn.Module, example: torch.Tensor, path: Path) -> None:

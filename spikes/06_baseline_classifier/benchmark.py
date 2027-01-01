@@ -3,6 +3,12 @@
 Throwaway. Usage: python benchmark.py WORK_DIR   (after prepare.py; takes about a minute)
 """
 
+import os
+
+# NumPy's matrix library has its own thread pool, which the models' thread settings do not
+# reach. It reads this once, when NumPy is first imported, so it must be set here.
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+
 import csv
 import platform
 import sys
@@ -101,6 +107,15 @@ def self_check(work: Path, models: dict, clips: dict[int, np.ndarray]) -> None:
         print(f"  {name}: {top} | classes above 0.5: {(scores > 0.5).sum()} of {len(scores)}")
 
 
+def cores_used(classify: Classifier, window: np.ndarray) -> float:
+    """CPU time over elapsed time. Above 1, something is using threads it was not given."""
+    classify(window)
+    wall, cpu = time.perf_counter(), time.process_time()
+    while time.perf_counter() - wall < 1.0:  # long enough for Windows' 16 ms CPU clock
+        classify(window)
+    return (time.process_time() - cpu) / (time.perf_counter() - wall)
+
+
 def measure(models: dict, clips: dict, runs: int, pace_s: float) -> dict[str, np.ndarray]:
     """Time every model in turn within each round, so background load affects them equally."""
     rng = np.random.default_rng(0)
@@ -127,7 +142,11 @@ def main() -> None:
         target: resample_poly(mono, target, rate).astype(np.float32) for target in (16_000, 32_000)
     }
     print(f"{platform.processor()} | {platform.platform()} | ONNX Runtime {ort.__version__}")
-    self_check(work, load(work, 1), clips)
+    models = load(work, 1)
+    self_check(work, models, clips)
+    print("Cores used when given one thread:")
+    for name, (rate, size, classify) in models.items():
+        print(f"  {name}: {cores_used(classify, clips[rate][:size]):.2f}")
 
     print("\n| Mode | Threads | Model | Median ms | p95 ms | Max ms |")
     print("|---|---|---|---|---|---|")
