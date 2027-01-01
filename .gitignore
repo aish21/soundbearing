@@ -18,7 +18,7 @@ extracted/
 !tests/fixtures/**/*.ogg
 !tests/fixtures/**/*.m4a
 
-# Model weights (pending owner's decision, CLAUDE.md section 9)
+# Model weights (publication not decided)
 *.onnx
 *.pt
 
@@ -32,5 +32,4 @@ __pycache__/
 # Phase 0 output (the scripts are tracked)
 spikes/output/
 # Private working notes
-CLAUDE.local.md
 notes/

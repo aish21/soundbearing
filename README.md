@@ -14,8 +14,8 @@ Games tell players a lot through sound alone: a trap clicking, a wolf behind you
 
 ```mermaid
 flowchart LR
-    A[PC audio output] --> B[Ring buffer]
-    B --> C{Sound starts?}
+    A[Whole PC's audio] --> C{Sound starts?}
+    A2[Game's audio only] --> F
     C --> D[Direction]
     D --> E["Indicator: 'Sound, left'"]
     C --> F[Classifier]
@@ -26,6 +26,8 @@ flowchart LR
 ```
 
 Recognising a sound means hearing enough of it first. So the direction appears at once (target: 50 ms) and the name follows when the classifier is confident (target: 300 ms). If it is not confident, the sound stays "unknown".
+
+The fast stream carries every program, so it is used only for the direction. The name comes from a slower stream that contains nothing but the game.
 
 The full design is in [docs/design.md](docs/design.md), with more diagrams in [docs/architecture.md](docs/architecture.md).
 
@@ -78,7 +80,7 @@ conda run -n soundbearing pytest
 | [spikes/](spikes/) | Throwaway feasibility checks, kept as evidence |
 | [docs/](docs/) | Design, roadmap, decisions, results and failures |
 
-No game audio, recordings or model weights are stored here. The scripts rebuild the data from your own copy of the game.
+The rules the project is built by are in [CONTRIBUTING.md](CONTRIBUTING.md). No game audio, recordings or model weights are stored here. The scripts rebuild the data from your own copy of the game.
 
 ## Licence
 
