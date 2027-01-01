@@ -30,7 +30,7 @@ Four libraries were [tried in Phase 0](../results/phase-0-capture.md). A closer 
 | B. Compare the count of frames with the clock | Works with any library, and with a replayed recording | Takes up to a second to be sure. Not exact |
 | C. Use Windows' position for each block | Exact and immediate | Needs option 2 or 3 above |
 
-**Choice: option B.** Sound that is only late catches up; lost sound never does. So capture looks at half a second of blocks at a time. If even the least late block in that time is a block or more behind, that much sound is lost. Silence is put in the ring in its place, and the gap is recorded. Its totals [agreed with the truth](../results/phase-1-lost-sound.md) to within 1 to 2 ms for each gap.
+**Choice: option B.** Sound that is only late catches up; lost sound never does. So capture looks at half a second of blocks at a time. If even the least late block in that time is a block or more behind, that much sound is lost. Silence is put in the ring in its place, and the gap is recorded as an event ([decision 0010](0010-event-log.md)). Its totals [agreed with the truth](../results/phase-1-lost-sound.md) to within 1 to 2 ms for each gap.
 
 Between checks, capture follows the least late block, because the PC's clock and the sound hardware's clock drift apart slowly.
 

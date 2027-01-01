@@ -45,16 +45,17 @@ flowchart LR
     D -- "Stage 1: 'Sound, left'" --> U[Urgency ranking]
     K -- "Stage 2: 'Trap click'" --> U
     U --> V[Overlay]
+    C1 -. events .-> L[(Event log)]
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
     classDef planned fill:#d9d9d9,stroke:#666,color:#000
-    class C1,C2,R1,R2,K,D,V done
+    class C1,C2,R1,R2,K,D,V,L done
     class N,F,U planned
 ```
 
-**What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured.
+**What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured. So far only capture does: see diagram 5.
 
-**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 5.
+**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 6.
 
 ## 3. Inside the ring buffer
 
@@ -99,7 +100,31 @@ flowchart LR
 
 **What to notice:** storing comes first, so nothing delays it. Late sound catches up and lost sound never does, which is why the check waits half a second before deciding. Its totals [agreed with the truth](results/phase-1-lost-sound.md) to within 1 to 2 ms for each gap. The code is in [capture.py](../src/soundbearing/capture.py).
 
-## 5. What two channels reveal
+## 5. How an event is recorded
+
+An event is one line of text in a file ([decision 0010](decisions/0010-event-log.md)):
+
+```json
+{"kind": "gap", "frame": 96000, "clock": 12.5, "data": {"frames": 1440}}
+```
+
+```mermaid
+flowchart LR
+    S["A stage: capture today, onset and label later"] -- "makes one line of text" --> Q[(Queue)]
+    Q --> W[Writer thread]
+    W --> F[("File: one event to a line")]
+    F --> T["Latency: clock, minus when that frame arrived"]
+    F --> R["Replay check: everything but clock must match"]
+
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
+    classDef planned fill:#d9d9d9,stroke:#666,color:#000
+    class S,Q,W,F done
+    class T,R planned
+```
+
+**What to notice:** an event carries two times. `frame` says where in the sound it happened, and is the same when a recording is replayed. `clock` says when the tool knew, and is different on every run. The stage only puts a line in a queue, which [takes about 2.4 microseconds](results/phase-1-event-log.md); waiting for the disk is another thread's job. The code is in [events.py](../src/soundbearing/events.py).
+
+## 6. What two channels reveal
 
 Skyrim places a sound by turning the left and right channels up or down ([measured](results/phase-0-skyrim-session.md)). Each box is what reaches the tool.
 
@@ -121,7 +146,7 @@ flowchart LR
 
 **What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool. Virtual surround [recovers part of it](results/phase-0-virtual-surround.md), at a price.
 
-## 6. One sound, over time
+## 7. One sound, over time
 
 ```mermaid
 sequenceDiagram
@@ -141,7 +166,7 @@ sequenceDiagram
 
 **What to notice:** most of the 300 ms is spent *waiting for sound to happen*, not computing. A faster model cannot remove that wait.
 
-## 7. How the classifier is made
+## 8. How the classifier is made
 
 This runs once, on the developer's machine. Only the last box is shipped.
 
