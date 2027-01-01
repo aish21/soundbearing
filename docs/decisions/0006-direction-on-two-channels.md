@@ -1,7 +1,7 @@
 # 0006: What to show when ahead and behind sound the same
 
 - **Date:** 1 January 2027
-- **Status:** Proposed. Needed before Phase 2.
+- **Status:** Accepted. Built in Phase 2, and open to revision as the project progresses.
 
 ## Context
 
@@ -16,7 +16,7 @@ On a two-channel output, Skyrim gives a sound ahead and a sound behind exactly t
 | 3. Option 1 for two channels, and more detail when the output has more channels | Honest everywhere, better where possible | Two cases to build and test |
 | 4. Guess from the sound's type | Looks detailed | Would be wrong about half the time, which breaks "honest uncertainty" |
 
-## Proposed choice
+## Choice
 
 Option 3, built in that order: two channels in Phase 2, and surround only if a test shows that it helps.
 
