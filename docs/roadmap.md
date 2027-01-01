@@ -19,7 +19,7 @@ Version 1.0 comes after Phase 4, so that a small, finished tool exists before an
 | # | Question | Status |
 |---|---|---|
 | [1](https://github.com/aish21/soundbearing/issues/1) | Does Skyrim output surround sound with usable direction cues? | Open |
-| [2](https://github.com/aish21/soundbearing/issues/2) | Can Python capture the PC's audio at 48 kHz with a small, stable buffer, and the game's audio on its own? | Open |
+| [2](https://github.com/aish21/soundbearing/issues/2) | Can Python capture the PC's audio at 48 kHz with a small, stable buffer, and one program's audio on its own? | [Yes, but one program alone takes 65 ms against 18 ms](results/phase-0-capture.md) |
 | [3](https://github.com/aish21/soundbearing/issues/3) | Does a click-through overlay draw over Skyrim without taking focus or costing frames? | Open |
 | [4](https://github.com/aish21/soundbearing/issues/4) | Can Skyrim's sound archives be extracted and decoded? | [Yes](results/phase-0-sound-extraction.md) |
 | [5](https://github.com/aish21/soundbearing/issues/5) | Can a mod play a sound at a set position and log it precisely? | Open |

@@ -4,7 +4,8 @@ Throwaway. Two helper processes play different faint noise on the default output
 repeats, so matching a recording against the original shows exactly which sample was heard: that
 gives the latency of every block, any lost samples, and whether another program leaked in.
 
-Usage: python 02_capture.py [SECONDS] [METHOD]   (default: 10 s for each method, about 90 s)
+Usage: python 02_capture.py [SECONDS] [METHOD]   (default: 10 s for each method, about 2 min)
+       python 02_capture.py check               (no sound: proves that faults are noticed)
 """
 
 import subprocess
@@ -128,13 +129,17 @@ def find(recording: np.ndarray, original: np.ndarray) -> tuple[int, float]:
 def analyse(blocks: Blocks, played: np.ndarray, times: np.ndarray, other: np.ndarray) -> dict:
     recording = np.concatenate([samples for _, samples in blocks])
     middle = len(recording) // 2
-    start = find(recording[middle : middle + CHECK, 0], played[:, 0])[0] - middle
+    start, match = find(recording[middle : middle + CHECK, 0], played[:, 0])
+    if match < 0.3:
+        raise ValueError("the left channel does not contain the sound played on the left")
+    start -= middle
     offsets = []
     for i in range(0, len(recording) - CHECK, CHECK):
         low = max(0, start + i - CHECK)  # allow for up to 100 ms of lost or repeated sound
         piece = played[low : start + i + 2 * CHECK, 0]
         offsets.append(low + find(recording[i : i + CHECK, 0], piece)[0] - i)
     # Latency of the first sample in each block: the one that waited longest.
+    # Wrong if any sound was lost, because it counts samples from a single matching point.
     position, latency = 0, []
     for arrival, samples in blocks:
         written = times[(start + position) // BLOCK]
@@ -183,6 +188,29 @@ def silence(capture: Callable[[float, int], Blocks]) -> str:
     return f"{frames / RATE:.2f} s delivered in 2 s, peak {peak:.4f}"
 
 
+def check() -> None:
+    """Feed in recordings with known faults. A test that cannot fail would prove nothing."""
+    wanted, other = noise(1, 8), noise(2, 8)
+    times = np.arange(len(wanted) // BLOCK + 1) * 0.01
+    at = 100_000
+    faults: dict[str, Callable[[np.ndarray], np.ndarray]] = {
+        "intact": lambda x: x,
+        "1 sample lost": lambda x: np.delete(x, at, axis=0),
+        "10 ms lost": lambda x: np.delete(x, slice(at, at + BLOCK), axis=0),
+        "10 ms repeated": lambda x: np.insert(x, at, x[at - BLOCK : at], axis=0),
+        "channels swapped": lambda x: x[:, ::-1],
+    }
+    for name, damage in faults.items():
+        recording = damage((wanted + other)[50 * BLOCK : 550 * BLOCK])
+        pieces = [recording[i : i + BLOCK] for i in range(0, len(recording) - BLOCK + 1, BLOCK)]
+        blocks = [(times[50 + i] + 0.018, piece) for i, piece in enumerate(pieces)]
+        try:
+            r = analyse(blocks, wanted, times, other)
+            print(f"{name}: {r['jumps']} jumps, median latency {r['latency'][0]:.1f} ms (true: 18)")
+        except ValueError as error:
+            print(f"{name}: rejected, {error}")
+
+
 def main() -> None:
     seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 10
     wanted = sys.argv[2] if len(sys.argv) > 2 else ""
@@ -205,5 +233,7 @@ def main() -> None:
 if __name__ == "__main__":
     if sys.argv[1:2] == ["play"]:
         play(int(sys.argv[2]), float(sys.argv[3]), Path(sys.argv[4]))
+    elif sys.argv[1:2] == ["check"]:
+        check()
     else:
         main()

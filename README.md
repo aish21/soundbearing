@@ -41,6 +41,7 @@ The full design is in [docs/design.md](docs/design.md), with more diagrams in [d
 | Question | Answer |
 |---|---|
 | Can a game's own sounds be used to build training data? | Yes: 5,929 uncompressed effects in Skyrim's archive, and every sampled file decoded. [Details](docs/results/phase-0-sound-extraction.md) |
+| Can the PC's audio be captured fast enough? | Yes: about 18 ms, with nothing lost in a minute. Capturing one program alone takes about 65 ms. [Details](docs/results/phase-0-capture.md) |
 | Can an audio model run on the CPU alone? | Yes, with no game running: under 32 ms per one-second window for every model tested. [Details](docs/results/phase-0-baseline-classifier.md) |
 | Which model licences fit an MIT project? | All three candidates, with one open question. [Details](docs/decisions/0003-model-licences.md) |
 

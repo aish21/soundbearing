@@ -61,7 +61,7 @@ Audio features are written from scratch once, and checked against a reference, b
 
 ## Current state
 
-- **Phase 0 is in progress.** Items 4 and 7 are answered. Item 6 is answered without a game running. Items 1, 2, 3 and 5 are open.
+- **Phase 0 is in progress.** Items 2, 4 and 7 are answered. Item 6 is answered without a game running. Items 1, 3 and 5 are open, and need Skyrim.
 - No pipeline code exists yet.
 - The `protect-main` ruleset requires a pull request but not the `test` check. Until the owner adds it, check CI by hand before merging.
 

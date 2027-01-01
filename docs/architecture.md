@@ -10,25 +10,26 @@ The reasoning behind each choice is in the [system design](design.md).
 
 ## 1. Where SoundBearing sits
 
-Windows mixes every program's sound into one stream before it reaches the speakers. SoundBearing listens to a copy of that stream, called *loopback*. It never touches the game.
+Windows mixes every program's sound into one stream before it reaches the speakers. SoundBearing listens to a copy of the sound, called *loopback*. It never touches the game. There are two places to take the copy from.
 
 ```mermaid
 flowchart LR
     G[Game] --> M[Windows audio mixer]
     O[Other programs] --> M
     M --> S[Monitor or headphones]
-    M -. loopback copy .-> B[SoundBearing]
+    M -. "everything, about 18 ms" .-> B[SoundBearing capture]
+    G -. "game only, about 65 ms" .-> B
     B --> V[Overlay window]
     V --> P((Player))
     S --> P
 
-    classDef checking fill:#f5c542,stroke:#8a6d00,color:#000
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
     classDef planned fill:#d9d9d9,stroke:#666,color:#000
-    class B checking
+    class B done
     class V planned
 ```
 
-**What to notice:** the copy contains *all* programs, including voice chat. Capturing only the game needs a different Windows feature, which is part of [issue #2](https://github.com/aish21/soundbearing/issues/2).
+**What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-0-capture.md). Which to use, or both, is decided in Phase 1.
 
 ## 2. Inside the tool
 
@@ -43,9 +44,11 @@ flowchart LR
     K -- "Stage 2: 'Trap click'" --> U
     U --> V[Overlay]
 
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
     classDef checking fill:#f5c542,stroke:#8a6d00,color:#000
     classDef planned fill:#d9d9d9,stroke:#666,color:#000
-    class C,K checking
+    class C done
+    class K checking
     class R,N,D,F,U,V planned
 ```
 
