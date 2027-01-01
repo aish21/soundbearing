@@ -27,7 +27,7 @@ flowchart LR
 
 Recognising a sound means hearing enough of it first. So the direction appears at once (target: 50 ms) and the name follows when the classifier is confident (target: 300 ms). If it is not confident, the sound stays "unknown".
 
-The full design is in [docs/design.md](docs/design.md).
+The full design is in [docs/design.md](docs/design.md), with more diagrams in [docs/architecture.md](docs/architecture.md).
 
 ## Design rules
 
@@ -54,9 +54,9 @@ What went wrong along the way is in the [failure log](docs/failures/), starting 
 | 1 | Audio capture and replay | |
 | 2 | Sound detection and direction | |
 | 3 | Sound recognition: dataset, three models compared, the best one shipped | |
-| 4 | Overlay and urgency ranking | |
+| 4 | Overlay, urgency ranking and **version 1.0** | |
 | 5 | Music cues, controller vibration, recent-sounds list | |
-| 6 | Second game, player feedback, release | |
+| 6 | Second game, changes from player feedback | |
 
 Details are in [docs/roadmap.md](docs/roadmap.md).
 

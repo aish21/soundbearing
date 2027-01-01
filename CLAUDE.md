@@ -9,7 +9,7 @@ SoundBearing is a Windows overlay that gives deaf and hard-of-hearing players so
 - **Owner:** Aishwarya Singh (GitHub: `aish21`). She directs the project and makes the design decisions.
 - **Claude Code:** writes the code, reviews it and merges it, then shows her the code, the design and the story: what was tried, what went wrong and why the result looks as it does. See [decision 0002](docs/decisions/0002-authorship-model.md).
 
-[docs/AUTHORSHIP.md](docs/AUTHORSHIP.md) records who wrote each part. Never describe AI-written code as hers, and never claim that she reviewed something before it was merged unless she did.
+Never describe AI-written code as hers, and never claim that she reviewed something before it was merged unless she did.
 
 ### Core components
 
@@ -19,6 +19,8 @@ Capture, onset, direction, audio features, classifier, training and ranking. Sta
 2. **Design note.** Set out the real options and trade-offs. She decides; record her reasons.
 3. **Implementation.** Small pieces, with tests.
 4. **Walkthrough.** Go through the code with her. The component is not finished until she can explain it. Simplify code that she cannot explain.
+
+**Teach while working.** Before each step, say what it is for, what is assumed and what result would change the plan. Keep [docs/architecture.md](docs/architecture.md) up to date in the same pull request as the change it shows.
 
 Audio features are written from scratch once, and checked against a reference, before a library is used.
 

@@ -8,9 +8,11 @@ Phases run in order, and each ends with evidence. Progress is tracked in the [is
 | 1. Capture and replay | Loopback capture, ring buffer, event log, replay, latency measurement | A recording replays with identical output; capture latency is measured |
 | 2. Onset and direction | Onset detector, direction and rough distance, Stage 1 events | Direction error is measured on synthetic tracks and in the test cell |
 | 3. Labels | Dataset, three approaches compared, ONNX export, Skyrim sound pack, Stage 2 events | The comparison is published; label latency is measured |
-| 4. Overlay and ranking | Overlay window, urgency rules, player controls | Playable from start to finish in Skyrim |
-| 5. Remaining features | Music cues, vibration, recent-sounds list, unknown-sound handling | Each is measured or tested with players |
-| 6. Generalise and publish | Second game, player feedback, packaged download, demo video, write-up | Results and limitations are published in the README |
+| 4. Overlay, ranking and **version 1.0** | Overlay window, urgency rules, unknown-sound handling, player controls, packaged download, demo video | Playable from start to finish in Skyrim; version 1.0 is released with its results and limitations |
+| 5. More features | Music cues, vibration, recent-sounds list | Each is measured or tested with players |
+| 6. More games | Second game's sound pack, changes from player feedback, technical write-up | The same core works with both games; results are published |
+
+Version 1.0 comes after Phase 4, so that a small, finished tool exists before anything is added to it. Phases 5 and 6 are updates.
 
 ## Phase 0 questions
 

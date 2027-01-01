@@ -10,11 +10,8 @@
 
 <!-- Numbers, with the command that produced them. "None" if there are none. -->
 
-## Authorship
-
-<!-- For each part: owner, AI-assisted or AI-written. -->
+## Checks
 
 - [ ] The whole diff has been reviewed, and what the review found is recorded above
-- [ ] `docs/AUTHORSHIP.md` is up to date
-- [ ] Commits containing AI-written code carry a `Co-Authored-By` trailer
+- [ ] `docs/architecture.md` matches what is built
 - [ ] No game assets, recordings or model weights are included

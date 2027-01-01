@@ -13,18 +13,7 @@ What SoundBearing is, how its parts fit together and how each part is tested. No
 
 ## Pipeline
 
-```
-PC audio output
-      │  loopback capture (ring buffer)
-      ▼
-  Onset detection ──► Direction estimate ──► Stage 1 event (indicator)
-      │
-      ▼
-  Classifier (ONNX, CPU) ──► Stage 2 event (label + confidence)
-      │
-      ▼
-  Urgency ranking (sound-pack rules) ──► Overlay / vibration / recent list
-```
+The parts and how data moves between them are drawn in [architecture.md](architecture.md).
 
 Every stage emits timestamped events to a structured log, so latency can be measured per stage and a recording can be replayed with identical results.
 
