@@ -27,7 +27,7 @@ The owner's stated way of working: she does not write code; she gives the instru
 - The evidence of her skill is instead the design decisions, the measurements, the defence answers, the interview notes and the whiteboard checks. These matter more than before, so they are not optional.
 - Every commit containing code carries a `Co-Authored-By` trailer.
 - On 1 January 2027 the owner added that Claude Code also reviews, approves and merges the pull requests, and then shows her the code, the system design and the story. No second person checks a change before it is merged, so CI, measurements and the review notes in each pull request carry more weight.
-- Authorship is recorded in `docs/AUTHORSHIP.md` and the commit trailers, not in the README.
+- Authorship is recorded here and in the commit trailers. There is no separate ledger.
 
 ## What would change it
 
