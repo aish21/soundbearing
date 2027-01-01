@@ -4,7 +4,9 @@ Who wrote each part of this repository. Updated in every pull request.
 
 - **Owner:** written by Aishwarya Singh, without AI-written code.
 - **AI-assisted:** written by the owner and a coding agent together.
-- **AI-written:** written by a coding agent (Claude Code), then reviewed by the owner.
+- **AI-written:** written by a coding agent (Claude Code) at the owner's direction. The agent also reviews and merges it.
+
+The owner directs; she does not write code ([decision 0002](decisions/0002-authorship-model.md)). For core modules, the notes column says whether her walkthrough and defence are done.
 
 No pipeline code exists yet. Every scaffold file is AI-written, except the design in `CLAUDE.md`, which is AI-assisted.
 
@@ -21,6 +23,7 @@ No pipeline code exists yet. Every scaffold file is AI-written, except the desig
 | `.github/pull_request_template.md` | AI-written | |
 | `docs/AUTHORSHIP.md` | AI-written | |
 | `docs/decisions/0001-project-name.md` | AI-written | The owner made the decision |
+| `docs/decisions/0002-authorship-model.md` | AI-written | The owner made the decision |
 | `docs/failures/README.md` | AI-written | |
 | `docs/results/README.md` | AI-written | |
 | `docs/interview/README.md` | AI-written | The notes themselves are written by the owner |

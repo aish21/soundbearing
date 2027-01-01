@@ -24,12 +24,6 @@ Urgent sounds will be ranked first, so that a noisy game does not flood the scre
 
 Latency, direction error and label accuracy will be measured and published in [docs/results/](docs/results/). There are no results yet.
 
-## Who wrote what
-
-Everything in the repository so far was written by a coding agent (Claude Code), apart from the design in [CLAUDE.md](CLAUDE.md), which was AI-assisted.
-
-The plan is for Aishwarya Singh to write the core of the pipeline: capture, onset detection, direction, audio features, classifier inference and urgency ranking. [docs/AUTHORSHIP.md](docs/AUTHORSHIP.md) records who actually wrote each part.
-
 ## Development setup
 
 Requires Windows 11 and conda. In PowerShell, from the repository root:
