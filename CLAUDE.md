@@ -20,7 +20,7 @@ It is inspired by the owner's earlier research project, VirtualEYE (IEEE CAI 202
 SoundBearing has two purposes, and both are requirements:
 
 1. **Help deaf and hard-of-hearing players.**
-2. **Prove the owner's engineering skill.** It is a portfolio and interview-preparation project. Anyone can now generate a plausible-looking repository with a coding agent, so this one must contain evidence that cannot be generated: measurements, recorded decisions, documented failures, real users and code the owner directed, reviewed line by line and can defend. Section 10 sets out how. A finished feature that the owner cannot explain on a whiteboard counts as a failure of this project, even if it works.
+2. **Prove the owner's engineering skill.** It is a portfolio and interview-preparation project. Anyone can now generate a plausible-looking repository with a coding agent, so this one must contain evidence that cannot be generated: measurements, recorded decisions, documented failures, real users and code the owner directed and can defend line by line. Section 10 sets out how. A finished feature that the owner cannot explain on a whiteboard counts as a failure of this project, even if it works.
 
 ### Why it is not just another sound radar
 
@@ -237,7 +237,7 @@ None of the following has been verified. Answer each with evidence before Phase 
 6. **Baseline classifier.** Does an off-the-shelf pretrained audio model run on the CPU fast enough to leave headroom for the game? Measure inference time per window.
 7. **Model licences.** Are the candidate models' licences compatible with this repository's licence?
 
-**Who writes the checks:** Claude Code writes all of them, directed by the owner (section 10). She reviews each one line by line before it is merged.
+**Who writes the checks:** Claude Code writes all of them, directed by the owner (section 10). Claude Code also reviews and merges them, then shows her the code, the design and the story behind it.
 
 Phase 0 code is throwaway. Keep it in `spikes/` and do not build on it. The scripts are committed, because they are the evidence for each answer; their output goes in `spikes/output/`, which Git ignores.
 
@@ -258,7 +258,7 @@ Phase 0 code is throwaway. Keep it in `spikes/` and do not build on it. The scri
 
 ### Proof of skill (read this before writing any code)
 
-The owner does not write code in this project. She directs it: she decides what is built and how, and nothing is merged until she understands every line. Claude Code writes the code. This changed on 31 December 2026; the original plan was for the owner to write the core herself. See `docs/decisions/0002-authorship-model.md`.
+The owner does not write code in this project. She directs it: she decides what is built and how. Claude Code writes the code, reviews it, approves it and merges it, then shows her the code, the system design and the story: what was tried, what went wrong and why the result looks as it does. This changed on 31 December 2026; the original plan was for the owner to write the core herself. See `docs/decisions/0002-authorship-model.md`.
 
 She must still finish this project able to explain and defend every core part unaided. On the core, Claude Code is therefore **author and tutor**: writing the code is half the job, and making sure she can defend it is the other half.
 
@@ -266,7 +266,7 @@ She must still finish this project able to explain and defend every core part un
 
 | Area | Written by | The owner's part |
 |---|---|---|
-| Ring buffer and capture loop | Claude Code | Decides the design, reviews every line, defends it |
+| Ring buffer and capture loop | Claude Code | Decides the design, studies the code until she can defend it |
 | Onset detection | Claude Code | Same |
 | Direction and distance estimation | Claude Code | Same |
 | Audio features (e.g. mel spectrogram), written from scratch once and checked against a reference before any library is used | Claude Code | Same |
@@ -274,9 +274,9 @@ She must still finish this project able to explain and defend every core part un
 | Urgency rules engine | Claude Code | Same |
 | Training loop and evaluation code | Claude Code | Same, and decides the experiments and what counts as a good result |
 | Test-cell mod, dataset building, `events.py`, vibration, music cues | Claude Code | Same |
-| Overlay window | Claude Code | Reviews; decides the display logic |
-| Phase 0 checks | Claude Code | Reviews each check and its evidence |
-| Scaffolding, configuration, CI, packaging, test harness, benchmark reports | Claude Code | Reviews |
+| Overlay window | Claude Code | Decides the display logic |
+| Phase 0 checks | Claude Code | Reads each check and its evidence |
+| Scaffolding, configuration, CI, packaging, test harness, benchmark reports | Claude Code | Reads what she wants to |
 | Documentation drafts | Claude Code | Edits into her own words |
 | Design decisions, interview notes, defence answers, whiteboard checks | Owner | Claude Code asks, checks and records; it never writes her answers |
 
@@ -288,8 +288,8 @@ For each core component, in this order:
 
 1. **Primer.** Explain the concept from intuition to formal detail, with one worked example. Do not show an implementation yet.
 2. **Design.** Draft a short design note (inputs, outputs, data structures, complexity, failure cases) that sets out the real options and their trade-offs. The owner questions it and decides. The note records her decisions and her reasons.
-3. **Implementation.** Write the code in pieces small enough to review in one sitting, with tests.
-4. **Walkthrough.** Go through the code with her line by line. She asks until she can explain each line, and directs any changes. Code she cannot explain is simplified or explained again; it is not merged.
+3. **Implementation.** Write the code in pieces small enough to read in one sitting, with tests. Claude Code reviews each pull request, fixes what it finds and merges once CI passes.
+4. **Walkthrough.** Go through the code with her line by line. She asks until she can explain each line, and directs any changes. This can happen after the merge, but a core component is not finished until she can explain it. Code she cannot explain is simplified or explained again.
 5. **Defence.** Ask five interview-style questions about it, each going one level deeper ("why that buffer size?", "what breaks with two sounds at once?", "what changes at ten times the load?"). Record the questions and her answers.
 
 #### Records that make the skill visible
@@ -328,7 +328,7 @@ Aim for at least one of each before Phase 6 closes:
 
 #### Honesty
 
-The README states plainly which parts were written by the owner and which by a coding agent, and links to the ledger. Never describe AI-written code as the owner's: directing and reviewing are described as directing and reviewing, not as writing. Never inflate a result.
+`docs/AUTHORSHIP.md` states plainly which parts were written by the owner and which by a coding agent. The README does not need to. Never describe AI-written code as the owner's, and never claim that she reviewed something before it was merged unless she did. Never inflate a result.
 
 ### Workflow
 
