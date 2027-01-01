@@ -31,5 +31,5 @@ It never claims something the audio does not contain. It also keeps parity: on t
 
 ## What would change it
 
-- A surround output that separates the two clearly, and is easy to set up.
+- A surround output that separates the two clearly, and is easy to set up. Windows Sonic was [tested the same day](../results/phase-0-virtual-surround.md): it helps to one side, not on the centre line, and it breaks the game-only stream. The choice stands.
 - Testers finding "ahead or behind" confusing.

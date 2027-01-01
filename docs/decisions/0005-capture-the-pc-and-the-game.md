@@ -32,6 +32,7 @@ Each stage gets the stream that fits its time limit. The label stage can wait an
 
 - The two streams must be aligned in time. The gap between them was 33 to 47 ms and changed with every start, so it must be measured each time capture begins, by matching one stream against the other.
 - A notification may flash an indicator for a moment. How often this happens, and whether players mind, must be measured.
+- **With virtual surround on, such as Windows Sonic, the game-only stream loses most sounds** ([measured](../results/phase-0-virtual-surround.md)). The tool must detect this, warn the player, and not withdraw indicators on the strength of that stream.
 - Capture is built so that either stream can be switched off. If the second stream is not worth its complexity, option 1 remains.
 
 ## What would change it

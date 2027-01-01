@@ -79,7 +79,7 @@ Reported for each release: latency (median, 95th and 99th percentile), direction
 
 ## Known limits
 
-- **Stereo cannot separate front from back.** In Skyrim the two are [identical](results/phase-0-skyrim-session.md) in level, timing and tone. Surround output has not been tested.
+- **Stereo cannot separate front from back.** In Skyrim the two are [identical](results/phase-0-skyrim-session.md) in level, timing and tone. [Windows Sonic adds some clues](results/phase-0-virtual-surround.md), but makes the game-only stream lose most sounds.
 - **Loudness is not distance.** A loud sound far away can match a quiet one nearby. Distance stays rough: "near" or "far".
 
 ## Out of scope

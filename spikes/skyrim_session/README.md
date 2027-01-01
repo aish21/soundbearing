@@ -31,7 +31,7 @@ $data = "$env:LOCALAPPDATA\soundbearing-spikes"
 & $py spikes/skyrim_session/game.py quit         # without saving
 ```
 
-Add part names to run only some of them: `setup`, `overlay`, `directions`, `curve`, `event`, `delay`, `frames`, `model`. `setup` must come first once. The `06` folder comes from `spikes/06_baseline_classifier/prepare.py`. Frame times need [PresentMon 2.6.1](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1) in `$data\presentmon`. It reads them from Windows, not from the game, and needs no administrator rights.
+Add part names to run only some of them: `setup`, `overlay`, `directions`, `curve`, `event`, `delay`, `frames`, `model`. `channels` runs only when named: it is for virtual surround. `setup` must come first once. The `06` folder comes from `spikes/06_baseline_classifier/prepare.py`. Frame times need [PresentMon 2.6.1](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1) in `$data\presentmon`. It reads them from Windows, not from the game, and needs no administrator rights.
 
 The recordings contain game audio, so they stay out of the repository and OneDrive. The script refuses to run otherwise.
 
