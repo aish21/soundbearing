@@ -1,6 +1,6 @@
 # System design
 
-What SoundBearing is, how its parts fit together and how each part is tested. Only the [ring buffer](../src/soundbearing/ring_buffer.py), [whole-PC capture](../src/soundbearing/capture.py) and the [event log](../src/soundbearing/events.py) are built so far; a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
+What SoundBearing is, how its parts fit together and how each part is tested. Built so far: the [ring buffer](../src/soundbearing/ring_buffer.py), [whole-PC capture](../src/soundbearing/capture.py), the [event log](../src/soundbearing/events.py), and [recording and replay](../src/soundbearing/recording.py). Elsewhere, a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
 
 ## Principles
 
@@ -70,7 +70,7 @@ Cheapest first.
 
 1. **Synthetic.** Known clips mixed at known angles and levels. Exact ground truth; runs in CI with CC0 or generated audio.
 2. **Controlled test cell.** A script plays a chosen sound at a set angle and distance in an empty room, and the result is compared with the tool's own log. The game's console is enough for this ([decision 0007](decisions/0007-console-instead-of-a-test-mod.md)).
-3. **Recorded sessions.** Real play, partly labelled by hand and replayed after every change.
+3. **Recorded sessions.** Real play, partly labelled by hand and replayed after every change ([decision 0011](decisions/0011-recording-and-replay.md)).
 4. **Live play,** then feedback from deaf and hard-of-hearing players.
 
 The game and the audio capture use different clocks. In the silent test room, the first non-zero sample of a recording marks when a sound began.

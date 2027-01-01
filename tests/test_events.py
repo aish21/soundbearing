@@ -4,7 +4,7 @@ import time
 import numpy as np
 import pytest
 
-from soundbearing import events
+from soundbearing import background_file
 from soundbearing.events import Event, EventLog, read_events
 
 
@@ -67,11 +67,10 @@ def test_emitting_does_not_wait_for_a_slow_disk(tmp_path, monkeypatch):
         def __getattr__(self, name):
             return getattr(self.file, name)
 
-    def slow_open(path, mode="r", **options):
-        file = open(path, mode, **options)
-        return SlowFile(file) if "w" in mode else file
+    def slow_open(path, mode, **options):
+        return SlowFile(open(path, mode, **options))
 
-    monkeypatch.setattr(events, "open", slow_open, raising=False)
+    monkeypatch.setattr(background_file, "open", slow_open, raising=False)
     with EventLog(tmp_path / "log.jsonl") as log:
         started = time.perf_counter()
         for number in range(20):
