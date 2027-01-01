@@ -11,6 +11,11 @@ import pyaudiowpatch as pa
 
 from soundbearing.ring_buffer import RingBuffer
 
+# Whatever delivers sound calls one of these with each block and the time it arrived, in
+# seconds. Live capture and a replayed recording both do, so nothing after them can tell
+# which it is listening to.
+OnBlock = Callable[[bytes, float], None]
+
 
 class Capture:
     """Stores each block, and keeps frame numbers in step with the clock.
@@ -73,7 +78,7 @@ class WholePcSource:
 
     def __init__(
         self,
-        on_block: Callable[[bytes, float], None],
+        on_block: OnBlock,
         rate: int = 48_000,
         block_frames: int = 480,
         channels: int = 2,

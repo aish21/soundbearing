@@ -2,6 +2,7 @@
 data/
 recordings/
 extracted/
+*.sbrec
 *.bsa
 *.fuz
 *.xwm
