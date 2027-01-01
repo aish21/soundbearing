@@ -1,6 +1,6 @@
 # System design
 
-What SoundBearing is, how its parts fit together and how each part is tested. Nothing here is built yet, except where a result is linked. The order of work is in the [roadmap](roadmap.md).
+What SoundBearing is, how its parts fit together and how each part is tested. Only the [ring buffer](../src/soundbearing/ring_buffer.py) is built so far; a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
 
 ## Principles
 

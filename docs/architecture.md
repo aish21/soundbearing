@@ -51,9 +51,32 @@ flowchart LR
 
 **What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured.
 
-**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 3.
+**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 4.
 
-## 3. What two channels reveal
+## 3. Inside the ring buffer
+
+A ring of four blocks, just after block 5 arrived. The real one holds 200 blocks of 10 ms, which is 2 seconds.
+
+```mermaid
+flowchart LR
+    C[Capture] -- "block 5" --> S1
+    subgraph ring [Ring buffer]
+        S0["Slot 0: block 4"]
+        S1["Slot 1: block 5, newest"]
+        S2["Slot 2: block 2, oldest"]
+        S3["Slot 3: block 3"]
+    end
+    S1 --> A["Fast reader: wants block 5"]
+    S2 --> B["Slow reader: wants block 1, gets block 2 and is told that 1 block was lost"]
+    OLD["Block 1: has left the ring"] -.-> D["A reader that picked up block 1 earlier still has it intact"]
+
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
+    class C,S0,S1,S2,S3,A,B,D done
+```
+
+**What to notice:** block 5 went into slot 1 because 5 divided by 4 leaves 1. It took the *place* of block 1 but did not change it. Blocks are never altered, so a reader can never receive half of one sound and half of another. The code is in [ring_buffer.py](../src/soundbearing/ring_buffer.py).
+
+## 4. What two channels reveal
 
 Skyrim places a sound by turning the left and right channels up or down ([measured](results/phase-0-skyrim-session.md)). Each box is what reaches the tool.
 
@@ -75,7 +98,7 @@ flowchart LR
 
 **What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool. Virtual surround [recovers part of it](results/phase-0-virtual-surround.md), at a price.
 
-## 4. One sound, over time
+## 5. One sound, over time
 
 ```mermaid
 sequenceDiagram
@@ -95,7 +118,7 @@ sequenceDiagram
 
 **What to notice:** most of the 300 ms is spent *waiting for sound to happen*, not computing. A faster model cannot remove that wait.
 
-## 5. How the classifier is made
+## 6. How the classifier is made
 
 This runs once, on the developer's machine. Only the last box is shipped.
 
