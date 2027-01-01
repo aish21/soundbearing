@@ -26,5 +26,8 @@ No pipeline code exists yet. Every scaffold file is AI-written, except the desig
 | `docs/decisions/0002-authorship-model.md` | AI-written | The owner made the decision |
 | `docs/decisions/0003-model-licences.md` | AI-written | Licence research for issue #7 |
 | `docs/failures/README.md` | AI-written | |
+| `docs/failures/0001-one-thread-benchmark-used-four-cores.md` | AI-written | |
 | `docs/results/README.md` | AI-written | |
+| `docs/results/phase-0-baseline-classifier.md` | AI-written | |
+| `spikes/06_baseline_classifier/` | AI-written | Throwaway check for issue #6; loads the models with their authors' code, which is downloaded, not included |
 | `docs/interview/README.md` | AI-written | The notes themselves are written by the owner |

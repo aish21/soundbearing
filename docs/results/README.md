@@ -1,6 +1,6 @@
 # Results
 
-Published benchmark tables. There are none yet.
+Published benchmark tables.
 
 Every results file states:
 

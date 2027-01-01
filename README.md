@@ -4,7 +4,7 @@ Sound captions for games: a Windows overlay that tells deaf and hard-of-hearing 
 
 Example: "Dragon roar, behind, far".
 
-> **Status: planning complete, no working code yet.** This repository currently holds the design and the project scaffold. The next step is a set of feasibility checks.
+> **Status: feasibility checks under way, no working tool yet.** This repository currently holds the design, the project scaffold and the first checks.
 
 ## How it is meant to work
 
@@ -22,7 +22,7 @@ Urgent sounds will be ranked first, so that a noisy game does not flood the scre
 - **Parity, not advantage.** It should never show more than a hearing player would hear.
 - **Windows only.** Skyrim Special Edition is the test bed; other games will be supported through sound packs.
 
-Latency, direction error and label accuracy will be measured and published in [docs/results/](docs/results/). There are no results yet.
+Latency, direction error and label accuracy will be measured and published in [docs/results/](docs/results/). So far it holds feasibility results only.
 
 ## Development setup
 
