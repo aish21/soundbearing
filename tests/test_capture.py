@@ -101,17 +101,32 @@ def test_hears_what_the_pc_plays():
     ring = RingBuffer()
     capture = Capture(ring)
     rng = np.random.default_rng(0)
-    hiss = (rng.standard_normal((3 * RATE, 2)) * 0.003).astype(np.float32).tobytes()
+    hiss = (rng.standard_normal((2 * RATE, 2)) * 0.003).astype(np.float32).tobytes()
     audio = pa.PyAudio()
     device = audio.get_host_api_info_by_type(pa.paWASAPI)["defaultOutputDevice"]
     out = audio.open(RATE, 2, pa.paFloat32, output=True, output_device_index=device)
     try:
+        started = time.perf_counter()
         with WholePcSource(capture.on_block):
-            out.write(hiss)  # returns when the three seconds have been handed to Windows
-            time.sleep(0.1)
+            time.sleep(1)  # silence, unless something else is playing
+            out.write(hiss)  # returns when the two seconds have been handed to Windows
+            time.sleep(0.5)
+            elapsed = time.perf_counter() - started
     finally:
         out.close()
         audio.terminate()
-    assert 2.5 * RATE < ring.written < 3.6 * RATE
+    assert abs(ring.written / RATE - elapsed) < 0.15  # opening the streams takes a moment
     assert ring.read(ring.written - RATE, RATE).samples.any()
-    assert sum(gap.frames for gap in capture.gaps) < RATE // 10
+    assert capture.gaps == []
+
+
+@pytest.mark.local
+def test_keeps_counting_when_nothing_is_playing():
+    ring = RingBuffer()
+    capture = Capture(ring)
+    started = time.perf_counter()
+    with WholePcSource(capture.on_block):
+        time.sleep(2)
+        elapsed = time.perf_counter() - started
+    assert abs(ring.written / RATE - elapsed) < 0.15
+    assert capture.gaps == []

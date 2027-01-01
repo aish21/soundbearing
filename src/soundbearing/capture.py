@@ -63,7 +63,11 @@ class Capture:
 
 
 class WholePcSource:
-    """Delivers everything the PC plays, as Windows mixes it, in blocks of 10 ms."""
+    """Delivers everything the PC plays, as Windows mixes it, in blocks of 10 ms.
+
+    Windows sends nothing while nothing is playing, and frame numbers would then fall behind
+    the clock. So this also plays silence, which keeps the blocks coming.
+    """
 
     def __init__(
         self,
@@ -88,6 +92,18 @@ class WholePcSource:
             found = (int(device["defaultSampleRate"]), device["maxInputChannels"])
             if found != (rate, channels):
                 raise ValueError(f"the output is {found[0]} Hz with {found[1]} channels")
+            # A tenth of a second at a time, so that Python is woken for this as rarely as
+            # Windows allows.
+            silence = bytes(10 * block_frames * channels * 4)
+            self._silence = self._audio.open(
+                rate,
+                channels,
+                pa.paFloat32,
+                output=True,
+                output_device_index=self._audio.get_default_wasapi_device(d_out=True)["index"],
+                frames_per_buffer=10 * block_frames,
+                stream_callback=lambda *_: (silence, pa.paContinue),
+            )
             self._stream = self._audio.open(
                 rate,
                 channels,
@@ -104,4 +120,5 @@ class WholePcSource:
 
     def __exit__(self, *_exc) -> None:
         self._stream.close()
+        self._silence.close()
         self._audio.terminate()

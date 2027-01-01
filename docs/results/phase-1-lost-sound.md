@@ -45,4 +45,4 @@ The tests were also checked: ten bugs were planted in a copy of the code, one at
 - **One run for each load,** of 7 seconds, without Skyrim.
 - **The idle recorder is trusted** to lose nothing itself.
 - **When a loss was reported was not measured,** only how much. By design it is found 0.5 to 1 second after it happens.
-- **Without the silent stream,** which is not built yet, a real silence is also reported as a gap.
+- **At this commit a real silence was also reported as a gap.** The [silent stream](phase-1-silent-stream.md), built next, removes that.

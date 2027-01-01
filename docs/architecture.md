@@ -17,6 +17,7 @@ flowchart LR
     O[Other programs] --> M
     M --> S[Monitor or headphones]
     M -. "everything, about 18 ms" .-> B[SoundBearing capture]
+    B -. "silence, so the mixer never stops" .-> M
     G -. "game only, 50 to 65 ms" .-> B
     B --> V[Overlay window]
     V --> P((Player))
@@ -27,6 +28,8 @@ flowchart LR
 ```
 
 **What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-0-capture.md). SoundBearing will use both: the fast one for the direction, the clean one for the name ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)).
+
+**Why it plays silence:** when no program is playing, the mixer stops and the copy stops with it. Then the count of frames would fall behind the clock. A stream of silence [keeps it running](results/phase-1-silent-stream.md) and adds nothing to the sound.
 
 ## 2. Inside the tool
 
