@@ -55,7 +55,7 @@ flowchart LR
 
 **What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured. So far only capture does: see diagram 5.
 
-**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 6.
+**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 7.
 
 ## 3. Inside the ring buffer
 
@@ -124,7 +124,27 @@ flowchart LR
 
 **What to notice:** an event carries two times. `frame` says where in the sound it happened, and is the same when a recording is replayed. `clock` says when the tool knew, and is different on every run. The stage only puts a line in a queue, which [takes about 2.4 microseconds](results/phase-1-event-log.md); waiting for the disk is another thread's job. The code is in [events.py](../src/soundbearing/events.py).
 
-## 6. What two channels reveal
+## 6. Live or replayed
+
+A recording holds every block exactly as it arrived, with its arrival time ([decision 0011](decisions/0011-recording-and-replay.md)).
+
+```mermaid
+flowchart LR
+    W[Whole-PC capture] --> B{{"One block and its arrival time"}}
+    F[(Recording)] -- replay --> B
+    B --> C["Capture: number frames, notice lost sound"]
+    C --> R[(Ring buffer)]
+    C -. events .-> L[(Event log)]
+    B -. "live only" .-> S[Recorder]
+    S --> F
+
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
+    class W,B,F,C,R,L,S done
+```
+
+**What to notice:** everything to the right of the middle box is the same code in both cases, and cannot tell which it is listening to. A live session of 30 seconds, with sound really lost three times, [replayed with identical sound and events](results/phase-1-replay.md), in about 0.03 seconds. This is what lets every later stage be tested on real sessions after each change. The code is in [recording.py](../src/soundbearing/recording.py).
+
+## 7. What two channels reveal
 
 Skyrim places a sound by turning the left and right channels up or down ([measured](results/phase-0-skyrim-session.md)). Each box is what reaches the tool.
 
@@ -146,7 +166,7 @@ flowchart LR
 
 **What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool. Virtual surround [recovers part of it](results/phase-0-virtual-surround.md), at a price.
 
-## 7. One sound, over time
+## 8. One sound, over time
 
 ```mermaid
 sequenceDiagram
@@ -166,7 +186,7 @@ sequenceDiagram
 
 **What to notice:** most of the 300 ms is spent *waiting for sound to happen*, not computing. A faster model cannot remove that wait.
 
-## 8. How the classifier is made
+## 9. How the classifier is made
 
 This runs once, on the developer's machine. Only the last box is shipped.
 
