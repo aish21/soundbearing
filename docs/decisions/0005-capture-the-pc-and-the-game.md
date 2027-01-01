@@ -1,0 +1,41 @@
+# 0005: Capture both the whole PC and the game
+
+- **Date:** 1 January 2027
+- **Status:** Accepted. Built in Phase 1, after the measurements are repeated with Skyrim.
+
+## Context
+
+Windows offers two ways to listen ([measured](../results/phase-0-capture.md)):
+
+- **Whole PC:** about 18 ms late, but includes every program, such as voice chat.
+- **One program:** nothing else gets in, but about 65 ms late.
+
+The direction indicator has a target of 50 ms from sound to screen. The label has 300 ms.
+
+## Options considered
+
+| Option | For | Against |
+|---|---|---|
+| 1. Whole PC only | Fast, one stream | Captions voice chat and notifications |
+| 2. Game only | Clean, one stream | Misses the indicator target before any processing |
+| 3. Both | Fast indicator, clean label | Two streams to keep aligned; an indicator may appear and then be withdrawn |
+
+## Choice
+
+Option 3. The whole-PC stream drives the indicator. The game-only stream drives the label. If a sound never appears in the game-only stream, its indicator is withdrawn and no label is shown.
+
+## Reason
+
+Each stage gets the stream that fits its time limit. The label stage can wait 47 ms; the indicator stage cannot.
+
+## Consequences
+
+- The two streams must be aligned in time. Windows delivers them with different delays.
+- A notification may flash an indicator for a moment. How often this happens, and whether players mind, must be measured.
+- Capture is built so that either stream can be switched off. If the second stream is not worth its complexity, option 1 remains.
+
+## What would change it
+
+- The game-only delay turning out shorter with Skyrim, which would favour option 2.
+- Withdrawn indicators proving more distracting than helpful.
+- The second stream costing too much CPU time.

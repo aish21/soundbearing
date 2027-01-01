@@ -29,16 +29,18 @@ flowchart LR
     class V planned
 ```
 
-**What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-0-capture.md). Which to use, or both, is decided in Phase 1.
+**What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-0-capture.md). SoundBearing will use both: the fast one for the direction, the clean one for the name ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)).
 
 ## 2. Inside the tool
 
 ```mermaid
 flowchart LR
-    C[Capture] --> R[(Ring buffer)]
-    R --> N{Onset?}
+    C1[Capture: whole PC] --> R1[(Ring buffer)]
+    C2[Capture: game only] --> R2[(Ring buffer)]
+    R1 --> N{Onset?}
     N --> D[Direction]
-    N --> F[Audio features]
+    N -- "what to look for" --> F[Audio features]
+    R2 --> F
     F --> K[Classifier]
     D -- "Stage 1: 'Sound, left'" --> U[Urgency ranking]
     K -- "Stage 2: 'Trap click'" --> U
@@ -47,12 +49,12 @@ flowchart LR
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
     classDef checking fill:#f5c542,stroke:#8a6d00,color:#000
     classDef planned fill:#d9d9d9,stroke:#666,color:#000
-    class C done
+    class C1,C2 done
     class K checking
-    class R,N,D,F,U,V planned
+    class R1,R2,N,D,F,U,V planned
 ```
 
-**What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. The ring buffer sits between capture, which must never wait, and everything else, which sometimes will. Every part also writes timestamped events to a log, which is how latency is measured.
+**What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will. Every part also writes timestamped events to a log, which is how latency is measured.
 
 ## 3. One sound, over time
 

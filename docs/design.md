@@ -20,7 +20,7 @@ Every stage emits timestamped events to a structured log, so latency can be meas
 | Part | Choice | Status |
 |---|---|---|
 | Language | Python 3.12 | Decided |
-| Capture | WASAPI loopback, 48 kHz, every channel the output device exposes | [Works](results/phase-0-capture.md). Whole PC, game only or both is decided in Phase 1, with the library |
+| Capture | WASAPI loopback, 48 kHz, every channel the output device exposes | [Works](results/phase-0-capture.md). Whole PC for the indicator, game only for the label ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)). Library chosen in Phase 1 |
 | Direction | Level and time differences between channels, in NumPy. No machine learning | Phase 0 checks which differences the game's output contains |
 | Recognition | Three approaches compared, the best exported to ONNX and run with ONNX Runtime | [Decision 0004](decisions/0004-compare-three-classifiers.md) |
 | Training | PyTorch on a GTX 1660 SUPER (6 GB) | Decided |
