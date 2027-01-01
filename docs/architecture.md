@@ -45,11 +45,11 @@ flowchart LR
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
     classDef planned fill:#d9d9d9,stroke:#666,color:#000
-    class C1,C2,K,D,V done
-    class R1,R2,N,F,U planned
+    class C1,C2,R1,R2,K,D,V done
+    class N,F,U planned
 ```
 
-**What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will. Every part also writes timestamped events to a log, which is how latency is measured.
+**What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured.
 
 **What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 3.
 
