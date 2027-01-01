@@ -1,0 +1,107 @@
+"""Takes sound from Windows, numbers it, and notices when some never arrived.
+
+The reasons for this design are in docs/decisions/0009-whole-pc-capture.md.
+"""
+
+import math
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import pyaudiowpatch as pa
+
+from soundbearing.ring_buffer import RingBuffer
+
+
+@dataclass(frozen=True)
+class Gap:
+    """Sound that never arrived, and the silence that stands in for it."""
+
+    start: int  # first frame of the silence. The sound was lost up to a second earlier
+    frames: int
+
+
+class Capture:
+    """Stores each block, and keeps frame numbers in step with the clock.
+
+    A frame's number says when it happened only if no sound goes missing unnoticed, and the
+    capture library gives no warning when it does. So every block's arrival is compared with
+    the clock. Sound that is only late catches up; lost sound never does.
+    """
+
+    def __init__(self, ring: RingBuffer, rate: int = 48_000, window_s: float = 0.5) -> None:
+        self.gaps: list[Gap] = []
+        self._ring = ring
+        self._rate = rate
+        self._window_s = window_s
+        self._on_time: float | None = None  # the lateness of a block that was not held up
+        self._least_late = math.inf  # in the current window
+        self._window_started = 0.0
+
+    def on_block(self, data: bytes, arrived: float) -> None:
+        """Store one block. `arrived` is in seconds, on any clock that never jumps."""
+        self._ring.write(data)
+        # Arrival time minus the time the count stands for. Only changes in it matter: it
+        # rises when a block is held up, and rises for good by the length of any lost sound.
+        late = arrived - self._ring.written / self._rate
+        if self._on_time is None:
+            self._on_time = late
+        if self._least_late == math.inf:
+            self._window_started = arrived
+        self._least_late = min(self._least_late, late)
+        if arrived - self._window_started < self._window_s:
+            return
+        # The least late block of a window was hardly held up, so what it shows is loss.
+        behind_s = self._least_late - self._on_time
+        lost = round(behind_s * self._rate / self._ring.block_frames)
+        if lost > 0:
+            self.gaps.append(Gap(self._ring.written, lost * self._ring.block_frames))
+            self._ring.skip(lost)
+        else:
+            self._on_time = self._least_late  # the two clocks drift apart slowly: follow them
+        self._least_late = math.inf
+
+
+class WholePcSource:
+    """Delivers everything the PC plays, as Windows mixes it, in blocks of 10 ms."""
+
+    def __init__(
+        self,
+        on_block: Callable[[bytes, float], None],
+        rate: int = 48_000,
+        block_frames: int = 480,
+        channels: int = 2,
+    ) -> None:
+        self._on_block = on_block
+        self._format = (rate, block_frames, channels)
+
+    def __enter__(self) -> "WholePcSource":
+        rate, block_frames, channels = self._format
+
+        def callback(data, _frames, _time, _status):
+            self._on_block(data, time.perf_counter())
+            return None, pa.paContinue
+
+        self._audio = pa.PyAudio()
+        try:
+            device = self._audio.get_default_wasapi_loopback()
+            found = (int(device["defaultSampleRate"]), device["maxInputChannels"])
+            if found != (rate, channels):
+                raise ValueError(f"the output is {found[0]} Hz with {found[1]} channels")
+            self._stream = self._audio.open(
+                rate,
+                channels,
+                pa.paFloat32,
+                input=True,
+                input_device_index=device["index"],
+                frames_per_buffer=block_frames,
+                stream_callback=callback,
+            )
+        except BaseException:
+            self._audio.terminate()
+            raise
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self._stream.close()
+        self._audio.terminate()

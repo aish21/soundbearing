@@ -31,6 +31,8 @@ class RingBuffer:
         self.channels = channels
         self.capacity = blocks * block_frames
         self._slots: list[np.ndarray | None] = [None] * blocks
+        self._silence = np.frombuffer(bytes(block_frames * channels * 4), np.float32)
+        self._silence = self._silence.reshape(-1, channels)
         self._blocks_written = 0
         self._lock = threading.Lock()
 
@@ -51,6 +53,15 @@ class RingBuffer:
         with self._lock:
             self._slots[self._blocks_written % len(self._slots)] = samples
             self._blocks_written += 1
+
+    def skip(self, blocks: int) -> None:
+        """Move on as if `blocks` blocks of silence had been written: for sound that was lost."""
+        with self._lock:
+            first = self._blocks_written
+            self._blocks_written += blocks
+            still_held = max(first, self._blocks_written - len(self._slots))
+            for number in range(still_held, self._blocks_written):
+                self._slots[number % len(self._slots)] = self._silence
 
     def read(self, start: int, count: int) -> Chunk | None:
         """Return `count` frames from `start`, or None if they have not all arrived yet.

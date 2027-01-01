@@ -51,7 +51,7 @@ flowchart LR
 
 **What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured.
 
-**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 4.
+**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 5.
 
 ## 3. Inside the ring buffer
 
@@ -76,7 +76,27 @@ flowchart LR
 
 **What to notice:** block 5 went into slot 1 because 5 divided by 4 leaves 1. It took the *place* of block 1 but did not change it. Blocks are never altered, so a reader can never receive half of one sound and half of another. The code is in [ring_buffer.py](../src/soundbearing/ring_buffer.py).
 
-## 4. What two channels reveal
+## 4. How capture notices lost sound
+
+The capture library gives no warning when sound goes missing, so capture checks for itself ([decision 0009](decisions/0009-whole-pc-capture.md)).
+
+```mermaid
+flowchart LR
+    A[A block arrives] --> B[Store it in the ring]
+    B --> C["How late is it, going by the count of frames?"]
+    C --> D{"Half a second of blocks seen?"}
+    D -- "not yet" --> A
+    D -- yes --> E{"Is even the least late block a block or more behind?"}
+    E -- "no: sound was only late" --> F[Follow the slow drift between the two clocks]
+    E -- "yes: sound was lost" --> G[Put silence in the ring and record the gap]
+
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
+    class A,B,C,D,E,F,G done
+```
+
+**What to notice:** storing comes first, so nothing delays it. Late sound catches up and lost sound never does, which is why the check waits half a second before deciding. Its totals [agreed with the truth](results/phase-1-lost-sound.md) to within 1 to 2 ms for each gap. The code is in [capture.py](../src/soundbearing/capture.py).
+
+## 5. What two channels reveal
 
 Skyrim places a sound by turning the left and right channels up or down ([measured](results/phase-0-skyrim-session.md)). Each box is what reaches the tool.
 
@@ -98,7 +118,7 @@ flowchart LR
 
 **What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool. Virtual surround [recovers part of it](results/phase-0-virtual-surround.md), at a price.
 
-## 5. One sound, over time
+## 6. One sound, over time
 
 ```mermaid
 sequenceDiagram
@@ -118,7 +138,7 @@ sequenceDiagram
 
 **What to notice:** most of the 300 ms is spent *waiting for sound to happen*, not computing. A faster model cannot remove that wait.
 
-## 6. How the classifier is made
+## 7. How the classifier is made
 
 This runs once, on the developer's machine. Only the last box is shipped.
 
