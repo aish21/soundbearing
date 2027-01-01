@@ -11,7 +11,7 @@
 Yes to both parts, but not both at full speed.
 
 - **Whole PC:** captured at 48 kHz in 10 ms blocks, about 18 ms after the sound is played, with nothing lost in 60 seconds.
-- **One program only:** works, with the other program almost completely absent, but takes about **65 ms**. That alone is more than the 50 ms target for the direction indicator.
+- **One program only:** works, with the other program almost completely absent, but takes about **50 to 65 ms**, depending on the run. That alone uses up the 50 ms target for the direction indicator.
 
 ## Measurements
 
@@ -29,7 +29,9 @@ Yes to both parts, but not both at full speed.
 - **Channels:** what was played on the left was found on the left in every run, and matched the right-hand sound at 0.00.
 - **The number in brackets** is how closely the recording matches the other program's sound, from 0 to 1. Two equally loud sounds mixed together each score about 0.71.
 
-**Why is one program slower?** Two unrelated implementations agree to within about 1 ms, so the extra 47 ms most likely comes from Windows and not from a library. This was not confirmed from Microsoft's documentation.
+**Why is one program slower?** Two unrelated implementations agree to within about 1 ms, so the extra delay most likely comes from Windows and not from a library. This was not confirmed from Microsoft's documentation.
+
+**The extra delay changes with every start.** Added later the same day: both streams were recorded together and compared five times with `session.py check`. The one-program stream came 42, 39, 34, 40 and 33 ms after the whole-PC stream. Within each run it stayed steady to about 1 ms. The table above is one start per method, where the gap was about 46 ms. So the gap must be measured each time capture starts; it cannot be a fixed number in the code.
 
 ## When nothing is playing
 
@@ -63,6 +65,7 @@ $py = "$env:USERPROFILE\anaconda3\envs\soundbearing-spikes\python.exe"
 & $py spikes/02_capture.py
 & $py spikes/02_capture.py 60 PyAudioWPatch
 & $py spikes/02_capture.py check
+& $py spikes/skyrim_session/session.py check
 ```
 
 The self-check and a warning were added after the measurements. They do not change how anything is measured.
