@@ -5,7 +5,7 @@ What SoundBearing is, how its parts fit together and how each part is tested. No
 ## Principles
 
 1. **Audio only at runtime.** The tool reads the PC's audio output. It never reads game memory, injects code or hooks the game's rendering. This lets it work on games that cannot be modded, and keeps it clear of anti-cheat systems.
-2. **Skyrim is the test bed, not the product.** A Skyrim mod is used only to produce ground truth. Anything specific to a game lives in a sound pack, never in the core.
+2. **Skyrim is the test bed, not the product.** Its console is used only to produce ground truth. Anything specific to a game lives in a sound pack, never in the core.
 3. **Parity, not advantage.** Never show more than a hearing player would hear.
 4. **Single-player games only.**
 5. **CPU only at runtime.**
@@ -21,7 +21,7 @@ Every stage emits timestamped events to a structured log, so latency can be meas
 |---|---|---|
 | Language | Python 3.12 | Decided |
 | Capture | WASAPI loopback, 48 kHz, every channel the output device exposes | [Works](results/phase-0-capture.md). Whole PC for the indicator, game only for the label ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)). Library chosen in Phase 1 |
-| Direction | Level and time differences between channels, in NumPy. No machine learning | [Skyrim uses level only](results/phase-0-skyrim-session.md), on two channels. How to show "ahead or behind": [decision 0006](decisions/0006-direction-on-two-channels.md), proposed |
+| Direction | Level and time differences between channels, in NumPy. No machine learning | [Skyrim uses level only](results/phase-0-skyrim-session.md), on two channels. A sound that is equal in both is shown as "ahead or behind" ([decision 0006](decisions/0006-direction-on-two-channels.md)) |
 | Recognition | Three approaches compared, the best exported to ONNX and run with ONNX Runtime | [Decision 0004](decisions/0004-compare-three-classifiers.md) |
 | Training | PyTorch on a GTX 1660 SUPER (6 GB) | Decided |
 | Ranking | Rules in a YAML file in the sound pack | Decided |
@@ -69,7 +69,7 @@ packs/skyrim/
 Cheapest first.
 
 1. **Synthetic.** Known clips mixed at known angles and levels. Exact ground truth; runs in CI with CC0 or generated audio.
-2. **Controlled test cell.** A script plays a chosen sound at a set angle and distance in an empty room, and the result is compared with the tool's own log. The game's console is enough for this ([decision 0007](decisions/0007-console-instead-of-a-test-mod.md), proposed).
+2. **Controlled test cell.** A script plays a chosen sound at a set angle and distance in an empty room, and the result is compared with the tool's own log. The game's console is enough for this ([decision 0007](decisions/0007-console-instead-of-a-test-mod.md)).
 3. **Recorded sessions.** Real play, partly labelled by hand and replayed after every change.
 4. **Live play,** then feedback from deaf and hard-of-hearing players.
 
