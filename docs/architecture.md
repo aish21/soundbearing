@@ -94,7 +94,7 @@ flowchart LR
     class A,B,C,D,E,F,G done
 ```
 
-**What to notice:** storing comes first, so nothing delays it. Late sound catches up and lost sound never does, which is why the check waits half a second before deciding. It [agrees with the truth](results/phase-1-lost-sound.md) to within 2 ms for each gap. The code is in [capture.py](../src/soundbearing/capture.py).
+**What to notice:** storing comes first, so nothing delays it. Late sound catches up and lost sound never does, which is why the check waits half a second before deciding. Its totals [agreed with the truth](results/phase-1-lost-sound.md) to within 1 to 2 ms for each gap. The code is in [capture.py](../src/soundbearing/capture.py).
 
 ## 5. What two channels reveal
 

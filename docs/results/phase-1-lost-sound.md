@@ -8,7 +8,7 @@
 
 ## Answer
 
-Yes. Every real loss was reported, to within 2 ms for each gap, and nothing was reported when nothing was lost.
+Yes. Every real loss was reported, with totals that were 6 to 8 ms out (1 to 2 ms for each gap), and nothing was reported when nothing was lost.
 
 ## Measurements
 
