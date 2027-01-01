@@ -44,7 +44,7 @@ Capture accepts a block and the time it arrived, from anywhere. Live sound is on
 - **Each gap is rounded to whole blocks,** so frame numbers can be up to 5 ms out for each gap, and the errors add up.
 - **Under long, heavy starvation a false gap is possible:** if every block is held up by 5 ms or more for half a second. No test has produced one.
 - **A false onset is possible at a gap,** since silence appears in the middle of sound. The onset detector must ignore onsets at a recorded gap.
-- **Until the silent stream is built, a real silence is reported as a gap.**
+- **Capture plays silence while it runs,** so that blocks keep coming when nothing is playing ([decision 0008](0008-ring-buffer.md), [measured](../results/phase-1-silent-stream.md)). A gap therefore means lost sound, not a quiet game.
 - **Only a 2-channel, 48 kHz output is accepted so far.** Anything else is refused with a clear message.
 
 ## What would change it
