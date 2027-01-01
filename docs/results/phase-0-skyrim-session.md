@@ -90,7 +90,7 @@ The script, its safety rules and the commands are in the [session guide](../../s
 
 ## Limitations
 
-- **Two channels only.** Whether Skyrim separates ahead from behind on a surround output was not tested.
+- **Two channels only.** Virtual surround was [tested later the same day](phase-0-virtual-surround.md). A real surround output was not.
 - **One sound, one room, one distance,** first-person view. Sounds the game plays as stereo may behave differently. Echo and overlapping sounds will blur these clean values in real play.
 - **The PC was busy,** and without any overlay the game already missed about a quarter of its 60 frames a second. The frame-rate test should be repeated on a quiet PC.
 - **The character stood still.** Busy scenes may slow the models more.

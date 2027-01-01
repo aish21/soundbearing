@@ -73,7 +73,7 @@ flowchart LR
     class E,Q lost
 ```
 
-**What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool.
+**What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool. Virtual surround [recovers part of it](results/phase-0-virtual-surround.md), at a price.
 
 ## 4. One sound, over time
 

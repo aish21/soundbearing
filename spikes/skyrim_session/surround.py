@@ -2,8 +2,12 @@
 
 Throwaway. Compares level, arrival time and tone between channels.
 
-Usage: python surround.py     (lists output formats and tests the analysis; needs no game)
+Usage: python surround.py            (lists output formats and tests the analysis; no game)
+       python surround.py FOLDER     (compares the ears in recordings made by session.py)
 """
+
+import sys
+from pathlib import Path
 
 import numpy as np
 import pyaudiowpatch as pa
@@ -98,6 +102,22 @@ def check() -> None:
         print(report(name, analyse(np.column_stack([left, right]))))
 
 
+def compare_ears(folder: Path) -> None:
+    """Right minus left in each band. The sound's own tone cancels out, leaving direction."""
+    bands = (1000, 2000, 4000, 8000, 10_000, 12_000)
+    print(f"| Sound is | {' | '.join(f'{band} Hz' for band in bands)} |\n|{'---|' * 7}")
+    for angle in range(-180, 180, 45):
+        sound = np.load(folder / f"direction {angle} round 1.npy")
+        power = np.abs(np.fft.rfft(sound, axis=0)) ** 2
+        frequency = np.fft.rfftfreq(len(sound), 1 / RATE)
+        ears = [power[(frequency > f / 1.12) & (frequency < f * 1.12)].sum(axis=0) for f in bands]
+        row = (f"{decibels(right) - decibels(left):+.1f}" for left, right in ears)
+        print(f"| {angle:+d}° | {' | '.join(row)} |")
+
+
 if __name__ == "__main__":
-    formats()
-    check()
+    if len(sys.argv) > 1:
+        compare_ears(Path(sys.argv[1]))
+    else:
+        formats()
+        check()
