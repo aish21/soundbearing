@@ -1,14 +1,14 @@
 # Phase 0 item 6: off-the-shelf audio models on the CPU
 
-- **Date:** 31 December 2026
+- **Date:** 1 January 2027. Replaces the 31 December 2026 figures, which were wrong: see [failure 0001](../failures/0001-one-thread-benchmark-used-four-cores.md).
 - **Issue:** [#6](https://github.com/aish21/soundbearing/issues/6)
-- **Commit:** `2f06985`
-- **Hardware:** Ryzen 5 7600 (6 cores), 32 GB RAM, Windows 11. No game running.
+- **Commit:** `f2f92b8`
+- **Hardware:** Ryzen 5 7600 (6 cores), 32 GB RAM, Windows 11. No game running, but another program kept the CPU 24 to 49% busy.
 - **Audio:** one mono 10-second clip, so channel layout does not apply.
 
 ## Answer
 
-Yes on speed: every candidate classifies a one-second window in under 30 ms at the 95th percentile, on one thread, against a label target of 300 ms. **Not yet shown** with the game running.
+Yes on speed: every candidate classifies a one-second window in under 32 ms at the 95th percentile, on one thread, against a label target of 300 ms. **Not yet shown** with the game running.
 
 Speed does not separate the candidates. Behaviour on short windows does: EfficientAT was trained on 10-second clips, and `mn10` gives meaningless scores on a one-second window.
 
@@ -16,16 +16,16 @@ Speed does not separate the candidates. Behaviour on short windows does: Efficie
 
 One thread, 200 runs per model, from audio samples to class scores, including feature extraction.
 
-| Model | Median ms | p95 ms | Max ms | Share of one core at 10 windows a second |
-|---|---|---|---|---|
-| YAMNet (0.975 s window) | 1.1 | 1.3 | 1.5 | 1% |
-| PANNs MobileNetV2 | 4.1 | 4.8 | 5.4 | 4% |
-| EfficientAT mn04, 1 s | 1.8 | 2.2 | 2.5 | 2% |
-| EfficientAT mn10, 1 s | 3.3 | 3.8 | 8.8 | 3% |
-| EfficientAT mn04, repeated to 10 s | 14.1 | 19.2 | 36.0 | 14% |
-| EfficientAT mn10, repeated to 10 s | 23.8 | 28.8 | 33.4 | 24% |
+| Model | Median ms | p95 ms | Max ms | Cores used | Share of one core at 10 windows a second |
+|---|---|---|---|---|---|
+| YAMNet (0.975 s window) | 1.3 | 1.6 | 2.3 | 0.97 | 1% |
+| PANNs MobileNetV2 | 5.1 | 5.6 | 14.9 | 1.00 | 5% |
+| EfficientAT mn04, 1 s | 2.3 | 2.7 | 6.7 | 0.97 | 2% |
+| EfficientAT mn10, 1 s | 4.0 | 4.5 | 5.6 | 0.98 | 4% |
+| EfficientAT mn04, repeated to 10 s | 18.3 | 20.1 | 22.6 | 0.98 | 18% |
+| EfficientAT mn10, repeated to 10 s | 29.4 | 31.9 | 33.3 | 0.99 | 29% |
 
-The last column is the median multiplied by 10. A second thread saved at most 3.5 ms at the median. With 30 ms pauses between runs, closer to real use, the p95 values were within 2.5 ms of these.
+"Cores used" is CPU time divided by elapsed time over one second of continuous runs. The last column is the median multiplied by 10. A second thread for the model saved at most 7.3 ms at the median. With 30 ms pauses between runs, closer to real use, the p95 values were within 1.4 ms of these.
 
 ## Do the scores make sense?
 
@@ -53,10 +53,11 @@ conda create -n soundbearing-spikes --override-channels -c conda-forge python=3.
 & $py spikes/06_baseline_classifier/benchmark.py $work
 ```
 
-Models take turns within each round, so background load affects them equally. Ten warm-up rounds are not counted. CPU load was 17 to 19% before the run and 5 to 8% after it. YAMNet runs on LiteRT, its published format; the others run on ONNX Runtime 1.32.0.
+Models take turns within each round, so background load affects them equally. Ten warm-up rounds are not counted. Total CPU load was 24 to 36% just before the run and 32 to 49% just after it. YAMNet runs on LiteRT, its published format; the others run on ONNX Runtime 1.32.0.
 
 ## Limitations
 
+- **The PC was not idle.** These timings are probably slower than on a quiet machine: PANNs, whose code did not change, had a median of 4.1 ms in the earlier, quieter run.
 - **No game was running.** Contention with Skyrim could raise the p95 and maximum. This must be repeated with the game open.
 - **One clip.** The scores show whether a model works at all, not how accurate it is. Phase 3 measures accuracy.
 - YAMNet and the others use different runtimes, so small differences between them mean little.

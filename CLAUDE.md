@@ -20,7 +20,7 @@ It is inspired by the owner's earlier research project, VirtualEYE (IEEE CAI 202
 SoundBearing has two purposes, and both are requirements:
 
 1. **Help deaf and hard-of-hearing players.**
-2. **Prove the owner's engineering skill.** It is a portfolio and interview-preparation project. Anyone can now generate a plausible-looking repository with a coding agent, so this one must contain evidence that cannot be generated: measurements, recorded decisions, documented failures, real users and code the owner directed, reviewed line by line and can defend. Section 10 sets out how. A finished feature that the owner cannot explain on a whiteboard counts as a failure of this project, even if it works.
+2. **Prove the owner's engineering skill.** It is a portfolio and interview-preparation project. Anyone can now generate a plausible-looking repository with a coding agent, so this one must contain evidence that cannot be generated: measurements, recorded decisions, documented failures, real users and code the owner directed and can defend line by line. Section 10 sets out how. A finished feature that the owner cannot explain on a whiteboard counts as a failure of this project, even if it works.
 
 ### Why it is not just another sound radar
 
@@ -237,7 +237,7 @@ None of the following has been verified. Answer each with evidence before Phase 
 6. **Baseline classifier.** Does an off-the-shelf pretrained audio model run on the CPU fast enough to leave headroom for the game? Measure inference time per window.
 7. **Model licences.** Are the candidate models' licences compatible with this repository's licence?
 
-**Who writes the checks:** Claude Code writes all of them, directed by the owner (section 10). She reviews each one line by line before it is merged.
+**Who writes the checks:** Claude Code writes all of them, directed by the owner (section 10). Claude Code also reviews and merges them, then shows her the code, the design and the story behind it.
 
 Phase 0 code is throwaway. Keep it in `spikes/` and do not build on it. The scripts are committed, because they are the evidence for each answer; their output goes in `spikes/output/`, which Git ignores.
 
@@ -258,7 +258,7 @@ Phase 0 code is throwaway. Keep it in `spikes/` and do not build on it. The scri
 
 ### Proof of skill (read this before writing any code)
 
-The owner does not write code in this project. She directs it: she decides what is built and how, and nothing is merged until she understands every line. Claude Code writes the code. This changed on 31 December 2026; the original plan was for the owner to write the core herself. See `docs/decisions/0002-authorship-model.md`.
+The owner does not write code in this project. She directs it: she decides what is built and how. Claude Code writes the code, reviews it, approves it and merges it, then shows her the code, the system design and the story: what was tried, what went wrong and why the result looks as it does. This changed on 31 December 2026; the original plan was for the owner to write the core herself. See `docs/decisions/0002-authorship-model.md`.
 
 She must still finish this project able to explain and defend every core part unaided. On the core, Claude Code is therefore **author and tutor**: writing the code is half the job, and making sure she can defend it is the other half.
 
@@ -266,7 +266,7 @@ She must still finish this project able to explain and defend every core part un
 
 | Area | Written by | The owner's part |
 |---|---|---|
-| Ring buffer and capture loop | Claude Code | Decides the design, reviews every line, defends it |
+| Ring buffer and capture loop | Claude Code | Decides the design, studies the code until she can defend it |
 | Onset detection | Claude Code | Same |
 | Direction and distance estimation | Claude Code | Same |
 | Audio features (e.g. mel spectrogram), written from scratch once and checked against a reference before any library is used | Claude Code | Same |
@@ -274,9 +274,9 @@ She must still finish this project able to explain and defend every core part un
 | Urgency rules engine | Claude Code | Same |
 | Training loop and evaluation code | Claude Code | Same, and decides the experiments and what counts as a good result |
 | Test-cell mod, dataset building, `events.py`, vibration, music cues | Claude Code | Same |
-| Overlay window | Claude Code | Reviews; decides the display logic |
-| Phase 0 checks | Claude Code | Reviews each check and its evidence |
-| Scaffolding, configuration, CI, packaging, test harness, benchmark reports | Claude Code | Reviews |
+| Overlay window | Claude Code | Decides the display logic |
+| Phase 0 checks | Claude Code | Reads each check and its evidence |
+| Scaffolding, configuration, CI, packaging, test harness, benchmark reports | Claude Code | Reads what she wants to |
 | Documentation drafts | Claude Code | Edits into her own words |
 | Design decisions, interview notes, defence answers, whiteboard checks | Owner | Claude Code asks, checks and records; it never writes her answers |
 
@@ -288,8 +288,8 @@ For each core component, in this order:
 
 1. **Primer.** Explain the concept from intuition to formal detail, with one worked example. Do not show an implementation yet.
 2. **Design.** Draft a short design note (inputs, outputs, data structures, complexity, failure cases) that sets out the real options and their trade-offs. The owner questions it and decides. The note records her decisions and her reasons.
-3. **Implementation.** Write the code in pieces small enough to review in one sitting, with tests.
-4. **Walkthrough.** Go through the code with her line by line. She asks until she can explain each line, and directs any changes. Code she cannot explain is simplified or explained again; it is not merged.
+3. **Implementation.** Write the code in pieces small enough to read in one sitting, with tests. Claude Code reviews each pull request, fixes what it finds and merges once CI passes.
+4. **Walkthrough.** Go through the code with her line by line. She asks until she can explain each line, and directs any changes. This can happen after the merge, but a core component is not finished until she can explain it. Code she cannot explain is simplified or explained again.
 5. **Defence.** Ask five interview-style questions about it, each going one level deeper ("why that buffer size?", "what breaks with two sounds at once?", "what changes at ten times the load?"). Record the questions and her answers.
 
 #### Records that make the skill visible
@@ -328,7 +328,7 @@ Aim for at least one of each before Phase 6 closes:
 
 #### Honesty
 
-The README states plainly which parts were written by the owner and which by a coding agent, and links to the ledger. Never describe AI-written code as the owner's: directing and reviewing are described as directing and reviewing, not as writing. Never inflate a result.
+`docs/AUTHORSHIP.md` states plainly which parts were written by the owner and which by a coding agent. The README does not need to. Never describe AI-written code as the owner's, and never claim that she reviewed something before it was merged unless she did. Never inflate a result.
 
 ### Workflow
 
@@ -370,6 +370,8 @@ conda run -n soundbearing pytest
 ---
 
 ## 11. Creating the project on GitHub
+
+**Status: done on 31 December 2026.** The repository is <https://github.com/aish21/soundbearing>. Sections 11.1 to 11.5 and 11.8 have been run; do not run them again. They stay here as the record of how the repository was set up. One part of section 11.6 is still open; see the note there.
 
 **Ask the owner before running any command in this section.**
 
@@ -485,9 +487,11 @@ foreach ($p in $phases) {
 
 A rerun fails on milestones that already exist.
 
-Then open one issue per item in the Phase 0 checklist (section 8), each labelled `phase-0` and assigned to the Phase 0 milestone.
+Then open one issue per item in the Phase 0 checklist (section 8), each labelled `phase-0` and assigned to the Phase 0 milestone. These are issues #1 to #7; issue #N tracks checklist item N.
 
 ### 11.6 Protect `main`
+
+**Status on 31 December 2026:** the ruleset `protect-main` is active on the default branch with an empty bypass list. It requires a pull request (0 approvals) and blocks force pushes and deletion. A direct push to `main` was tested and rejected. **Still open:** it does not yet require the `test` status check, so a pull request can be merged while CI is failing.
 
 Do this after the first CI run, so that the check can be selected. In the repository's **Settings → Rules → Rulesets**, add a ruleset with enforcement set to **Active**, targeting `main`, that:
 
@@ -550,8 +554,12 @@ Already agreed: the name SoundBearing, MIT licence, public from the first commit
 ## 13. Current state
 
 - Planning is complete; this file is the agreed design.
-- The initial scaffold exists: an empty package, one placeholder test and CI configuration.
-- No pipeline code or measurements exist yet.
-- **Next action:** create the repository on GitHub (section 11), then start Phase 0 (section 8).
+- The repository is public at <https://github.com/aish21/soundbearing>, created on 31 December 2026.
+- The initial scaffold is the first commit (`30e5dde`): an empty package, one placeholder test and CI configuration. CI passed on it. The test only shows that the package installs and imports.
+- Topics, merge settings (merge commits only), 10 labels and 7 milestones are in place. The Phase 0 checklist is tracked as issues #1 to #7.
+- `main` is protected by the ruleset `protect-main`: changes need a pull request, and force pushes and deletion are blocked. The ruleset does not yet require the `test` status check (section 11.6).
+- Phase 0 is approved and under way. Its answers are in `docs/results/` and `docs/decisions/`; the open issues show what is left.
+- No pipeline code exists yet.
+- **Next action:** finish Phase 0 (section 8). Separately, the owner adds the `test` status check to the ruleset.
 
 Keep this section up to date at the end of every phase.

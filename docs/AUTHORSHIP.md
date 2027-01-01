@@ -4,9 +4,9 @@ Who wrote each part of this repository. Updated in every pull request.
 
 - **Owner:** written by Aishwarya Singh, without AI-written code.
 - **AI-assisted:** written by the owner and a coding agent together.
-- **AI-written:** written by a coding agent (Claude Code) at the owner's direction, then reviewed by her.
+- **AI-written:** written by a coding agent (Claude Code) at the owner's direction. The agent also reviews and merges it.
 
-The owner directs and reviews; she does not write code ([decision 0002](decisions/0002-authorship-model.md)). For core modules, the notes column says whether her walkthrough and defence are done.
+The owner directs; she does not write code ([decision 0002](decisions/0002-authorship-model.md)). For core modules, the notes column says whether her walkthrough and defence are done.
 
 No pipeline code exists yet. Every scaffold file is AI-written, except the design in `CLAUDE.md`, which is AI-assisted.
 
@@ -26,6 +26,7 @@ No pipeline code exists yet. Every scaffold file is AI-written, except the desig
 | `docs/decisions/0002-authorship-model.md` | AI-written | The owner made the decision |
 | `docs/decisions/0003-model-licences.md` | AI-written | Licence research for issue #7 |
 | `docs/failures/README.md` | AI-written | |
+| `docs/failures/0001-one-thread-benchmark-used-four-cores.md` | AI-written | |
 | `docs/results/README.md` | AI-written | |
 | `docs/results/phase-0-baseline-classifier.md` | AI-written | |
 | `docs/results/phase-0-sound-extraction.md` | AI-written | |
