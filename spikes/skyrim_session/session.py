@@ -225,6 +225,23 @@ def test_event(repeats: int = 10) -> None:
     print("Key press to sound, ms:", ", ".join("none" if d is None else f"{d:.0f}" for d in delays))
 
 
+def test_channels(pid: int) -> None:
+    """Ask for the game's own mix in eight channels. Which of them carry the sound?"""
+    import process_loopback
+
+    print(f"\n| Sound is | {' | '.join(process_loopback.NAMES)} |\n|{'---|' * 9}")
+    for angle in range(-180, 180, 45):
+
+        def turn_and_listen(angle: int = angle) -> list:
+            game.console(f"player.setangle z {(90 - angle) % 360}")
+            time.sleep(0.5)
+            return process_loopback.record(pid, time.perf_counter() + 1.5, 8)
+
+        sound = np.concatenate([samples for _, samples in game.undisturbed(turn_and_listen)])
+        levels = surround.decibels(np.mean(sound**2, axis=0))
+        print(f"| {angle:+d}° | {' | '.join(f'{level:.0f}' for level in levels)} |", flush=True)
+
+
 def test_overlay() -> None:
     def ask() -> dict[str, bool]:
         with Overlay() as overlay:
@@ -256,11 +273,12 @@ def main(models: Path, out: Path, parts: list[str]) -> None:
         "directions": lambda: test_directions(out, 45, 2),
         "curve": lambda: test_directions(out, 15, 1),
         "event": test_event,
+        "channels": lambda: test_channels(pid),
         "delay": lambda: test_delay(pid),
         "frames": lambda: test_frames(pid, models),
         "model": lambda: test_model(models),
     }
-    for part in parts or tests:
+    for part in parts or [name for name in tests if name != "channels"]:
         tests[part]()
 
 
