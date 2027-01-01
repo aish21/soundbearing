@@ -4,12 +4,12 @@ The reasons for this design are in docs/decisions/0010-event-log.md.
 """
 
 import json
-import queue
-import threading
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+
+from soundbearing.background_file import BackgroundFile
 
 VERSION = 1
 
@@ -28,12 +28,7 @@ class EventLog:
     def __init__(
         self, path: Path, rate: int = 48_000, block_frames: int = 480, channels: int = 2
     ) -> None:
-        # Opened here and not in the writer thread, so that a bad path fails where it is seen.
-        self._file = open(path, "w", encoding="utf-8", newline="\n")
-        self._waiting: queue.SimpleQueue[str | None] = queue.SimpleQueue()
-        self._closed = False
-        self._writer = threading.Thread(target=self._write, daemon=True)
-        self._writer.start()
+        self._file = BackgroundFile(path)
         self.emit(
             "header",
             0,
@@ -46,25 +41,14 @@ class EventLog:
         )
 
     def emit(self, kind: str, frame: int, clock: float, **data) -> None:
-        """Record an event. The line is made here and written by another thread."""
+        """Record an event. The line is made here, and written by another thread."""
         # Made here, so that a value which cannot be written fails in the stage that sent it.
         line = json.dumps({"kind": kind, "frame": int(frame), "clock": float(clock), "data": data})
-        if self._closed:
-            raise ValueError("the log is closed")
-        self._waiting.put(line)
+        self._file.write(line + "\n")
 
     def close(self) -> None:
         """Write whatever is still waiting, then close the file."""
-        self._closed = True
-        self._waiting.put(None)
-        self._writer.join()
         self._file.close()
-
-    def _write(self) -> None:
-        while (line := self._waiting.get()) is not None:
-            self._file.write(line + "\n")
-            if self._waiting.empty():
-                self._file.flush()  # a crash then loses only what was still waiting
 
     def __enter__(self) -> "EventLog":
         return self
