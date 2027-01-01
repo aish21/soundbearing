@@ -1,0 +1,27 @@
+# Roadmap
+
+Phases run in order, and each ends with evidence. Progress is tracked in the [issues](https://github.com/aish21/soundbearing/issues) and [milestones](https://github.com/aish21/soundbearing/milestones).
+
+| Phase | Builds | Done when |
+|---|---|---|
+| 0. Feasibility | Small throwaway checks, listed below | Every question is answered with evidence |
+| 1. Capture and replay | Loopback capture, ring buffer, event log, replay, latency measurement | A recording replays with identical output; capture latency is measured |
+| 2. Onset and direction | Onset detector, direction and rough distance, Stage 1 events | Direction error is measured on synthetic tracks and in the test cell |
+| 3. Labels | Dataset, three approaches compared, ONNX export, Skyrim sound pack, Stage 2 events | The comparison is published; label latency is measured |
+| 4. Overlay and ranking | Overlay window, urgency rules, player controls | Playable from start to finish in Skyrim |
+| 5. Remaining features | Music cues, vibration, recent-sounds list, unknown-sound handling | Each is measured or tested with players |
+| 6. Generalise and publish | Second game, player feedback, packaged download, demo video, write-up | Results and limitations are published in the README |
+
+## Phase 0 questions
+
+| # | Question | Status |
+|---|---|---|
+| [1](https://github.com/aish21/soundbearing/issues/1) | Does Skyrim output surround sound with usable direction cues? | Open |
+| [2](https://github.com/aish21/soundbearing/issues/2) | Can Python capture the PC's audio at 48 kHz with a small, stable buffer, and the game's audio on its own? | Open |
+| [3](https://github.com/aish21/soundbearing/issues/3) | Does a click-through overlay draw over Skyrim without taking focus or costing frames? | Open |
+| [4](https://github.com/aish21/soundbearing/issues/4) | Can Skyrim's sound archives be extracted and decoded? | [Yes](results/phase-0-sound-extraction.md) |
+| [5](https://github.com/aish21/soundbearing/issues/5) | Can a mod play a sound at a set position and log it precisely? | Open |
+| [6](https://github.com/aish21/soundbearing/issues/6) | Does a pretrained model run fast enough on the CPU? | [Yes without a game running](results/phase-0-baseline-classifier.md); to be repeated with Skyrim open |
+| [7](https://github.com/aish21/soundbearing/issues/7) | Are the candidate models' licences compatible with MIT? | [Yes, with one open question](decisions/0003-model-licences.md) |
+
+If an answer is "no", work stops until an alternative is agreed.
