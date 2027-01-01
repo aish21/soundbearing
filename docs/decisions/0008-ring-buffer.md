@@ -41,6 +41,7 @@ When nothing is playing, the whole-PC stream [delivers nothing at all](../result
 - **One ring for each stream.** Either can be switched off ([decision 0005](0005-capture-the-pc-and-the-game.md)).
 - **Each reader keeps its own position.** A reader that falls too far behind is told how many frames it lost, and the loss is logged.
 - **Capture checks for lost sound itself.** The library gave no warning when sound was lost.
+- **NumPy is the first dependency.** It holds and joins blocks quickly, and every later stage needs it. Its licences (BSD-3-Clause, 0BSD, MIT and CC0) are all compatible with MIT.
 - **No long-running plain Python beside capture.** Heavy work goes through NumPy or ONNX Runtime.
 
 ## What would change it
