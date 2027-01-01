@@ -555,7 +555,8 @@ Already agreed: the name SoundBearing, MIT licence, public from the first commit
 - The initial scaffold is the first commit (`30e5dde`): an empty package, one placeholder test and CI configuration. CI passed on it. The test only shows that the package installs and imports.
 - Topics, merge settings (merge commits only), 10 labels and 7 milestones are in place. The Phase 0 checklist is tracked as issues #1 to #7.
 - `main` is protected by the ruleset `protect-main`: changes need a pull request, and force pushes and deletion are blocked. The ruleset does not yet require the `test` status check (section 11.6).
-- No pipeline code or measurements exist yet.
-- **Next action:** add the `test` status check to the ruleset, then start Phase 0 (section 8) once the owner approves it.
+- Phase 0 is approved and under way. Its answers are in `docs/results/` and `docs/decisions/`; the open issues show what is left.
+- No pipeline code exists yet.
+- **Next action:** finish Phase 0 (section 8). Separately, the owner adds the `test` status check to the ruleset.
 
 Keep this section up to date at the end of every phase.
