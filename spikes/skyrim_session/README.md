@@ -1,50 +1,44 @@
 # The Skyrim session
 
-One sitting of about seven minutes that answers what cannot be answered without the game: issues [#1](https://github.com/aish21/soundbearing/issues/1) (direction cues), [#3](https://github.com/aish21/soundbearing/issues/3) (overlay) and the rest of [#6](https://github.com/aish21/soundbearing/issues/6) (model speed during play).
+Answers what cannot be answered without the game: issues [#1](https://github.com/aish21/soundbearing/issues/1) (direction cues), [#3](https://github.com/aish21/soundbearing/issues/3) (overlay) and the rest of [#6](https://github.com/aish21/soundbearing/issues/6) (model speed during play). It runs with nobody at the keyboard.
 
-## Before
+## How it works
 
-1. Close or pause anything heavy, such as model training. It would distort the frame rates.
-2. Close anything else that plays sound.
-3. Start Skyrim in borderless window mode and load a save. Stand outdoors near one steady sound, such as a fire, forge or waterfall.
+`game.py` starts Skyrim and types into the game's own console with ordinary key presses. `session.py` uses it to build a scene whose answer is known:
+
+1. `coc qasmoke` from the main menu loads the developers' test room with a temporary character. Riverwood is loaded first: straight from the menu, the test room stays silent.
+2. `player.placeatme` puts one steam jet, a steady hiss, at a known spot.
+3. `player.setpos` stands the character 350 units to the west, so the sound is due east.
+4. `player.setangle z` turns the character to an exact heading. The correct answer for every recording is therefore known without anyone judging it by ear or eye.
+
+## Safety
+
+- **Keys go only to Skyrim.** Every key press first checks that Skyrim is the active window.
+- **It waits for the PC to be free.** It brings the game forward only after 20 seconds without keyboard or mouse use.
+- **Disturbed measurements are discarded.** Skyrim pauses when it loses focus, so a measurement during which that happened is repeated.
+- **Saves are left alone.** The pause menu opens with "Quicksave" selected, so no command is typed while that menu is open. Back up the `Saves` folder and `SkyrimPrefs.ini` first anyway, and compare them afterwards: the game can autosave the temporary character, and quitting resets three volume sliders.
 
 ## Run
 
-Right-click PowerShell, choose **Run as administrator**, then:
+Start Steam, close anything else that plays sound, and pause heavy work such as model training. Then, in PowerShell:
 
 ```powershell
 cd <repository folder>
 $py = "$env:USERPROFILE\anaconda3\envs\soundbearing-spikes\python.exe"
 $data = "$env:LOCALAPPDATA\soundbearing-spikes"
-& $py spikes/skyrim_session/session.py "$data\06" "$data\session" | Tee-Object "$data\session.txt"
+& $py spikes/skyrim_session/game.py start        # returns at the main menu
+& $py spikes/skyrim_session/session.py "$data\06" "$data\session"
+& $py spikes/skyrim_session/game.py quit         # without saving
 ```
 
-Administrator rights are needed by PresentMon, which reads frame times from Windows and not from the game. The `06` folder comes from `spikes/06_baseline_classifier/prepare.py`.
+Add part names to run only some of them: `setup`, `overlay`, `directions`, `curve`, `event`, `delay`, `frames`, `model`. `setup` must come first once. The `06` folder comes from `spikes/06_baseline_classifier/prepare.py`. Frame times need [PresentMon 2.6.1](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1) in `$data\presentmon`. It reads them from Windows, not from the game, and needs no administrator rights.
 
-When it says "Ready", go back to the game. The overlay gives every instruction from there.
+The recordings contain game audio, so they stay out of the repository and OneDrive. The script refuses to run otherwise.
 
-| Part | What you do | What it measures |
-|---|---|---|
-| 1 | Press F10, then stand still | Frame rate with nothing, with the overlay, and with the overlay and a model. Three rounds |
-| 2 | Keep standing still | How much later the game-only stream arrives |
-| 3 | Turn so that the sound is ahead, left, behind and right. Press F10 each time | Which cues tell those directions apart |
-| 4 | Play normally until the message goes | Model speed while the game is busy |
-
-## Please note down
-
-- Was the overlay readable over the game?
-- Did the game stutter, minimise or lose the mouse at any point?
-
-## What is saved
-
-Measurements go to `session.txt`. Four 5-second recordings go to the `session` folder, for analysis only. They contain game audio, so they stay out of the repository and OneDrive; the script refuses to run otherwise.
-
-## Tested without the game
+## Checks that need no game
 
 ```powershell
 & $py spikes/skyrim_session/overlay.py check     # visible, click-through, takes no focus
 & $py spikes/skyrim_session/surround.py          # made-up recordings with known directions
 & $py spikes/skyrim_session/session.py check     # the delay test
 ```
-
-The whole session was also rehearsed with a stand-in for the game and for PresentMon. **PresentMon itself has not been run yet,** because it needs administrator rights. The script tests it first and stops if it returns nothing.

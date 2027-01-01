@@ -81,6 +81,6 @@ The self-check and a warning were added after the measurements. They do not chan
 
 ## Limitations
 
-- **Not tested with Skyrim.** The sounds came from a small test program.
-- **One output device, two channels.** Surround output is issue #1.
+- **Latency was not measured with Skyrim.** The sounds came from a small test program. The gap between the two streams was later [confirmed with the game](phase-0-skyrim-session.md).
+- **One output device, two channels.** Surround output is untested.
 - **Short runs.** Hours of play may show faults that 60 seconds does not.

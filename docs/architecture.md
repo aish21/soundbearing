@@ -2,8 +2,7 @@
 
 These diagrams are updated as the project is built. Colours show what is real today:
 
-- **Green:** shown to work by a check or a test.
-- **Amber:** being checked now.
+- **Green:** a check showed that it can work. The finished part may not exist yet.
 - **Grey:** planned.
 
 The reasoning behind each choice is in the [system design](design.md).
@@ -24,9 +23,7 @@ flowchart LR
     S --> P
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
-    classDef checking fill:#f5c542,stroke:#8a6d00,color:#000
-    class B done
-    class V checking
+    class B,V done
 ```
 
 **What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-0-capture.md). SoundBearing will use both: the fast one for the direction, the clean one for the name ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)).
@@ -47,16 +44,38 @@ flowchart LR
     U --> V[Overlay]
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
-    classDef checking fill:#f5c542,stroke:#8a6d00,color:#000
     classDef planned fill:#d9d9d9,stroke:#666,color:#000
-    class C1,C2 done
-    class K,D,V checking
+    class C1,C2,K,D,V done
     class R1,R2,N,F,U planned
 ```
 
 **What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will. Every part also writes timestamped events to a log, which is how latency is measured.
 
-## 3. One sound, over time
+**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 3.
+
+## 3. What two channels reveal
+
+Skyrim places a sound by turning the left and right channels up or down ([measured](results/phase-0-skyrim-session.md)). Each box is what reaches the tool.
+
+```mermaid
+flowchart LR
+    A["Sound ahead"] --> E["Both channels equal"]
+    B["Sound behind"] --> E
+    L["Sound on the left"] --> LL["Left channel louder"]
+    R["Sound on the right"] --> RR["Right channel louder"]
+    E --> Q["Ahead or behind: cannot tell"]
+    LL --> OL["Left: certain"]
+    RR --> OR["Right: certain"]
+
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
+    classDef lost fill:#e08a7d,stroke:#8a2d1f,color:#000
+    class LL,RR,OL,OR done
+    class E,Q lost
+```
+
+**What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool.
+
+## 4. One sound, over time
 
 ```mermaid
 sequenceDiagram
@@ -76,7 +95,7 @@ sequenceDiagram
 
 **What to notice:** most of the 300 ms is spent *waiting for sound to happen*, not computing. A faster model cannot remove that wait.
 
-## 4. How the classifier is made
+## 5. How the classifier is made
 
 This runs once, on the developer's machine. Only the last box is shipped.
 

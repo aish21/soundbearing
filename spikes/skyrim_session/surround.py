@@ -34,9 +34,9 @@ def analyse(sound: np.ndarray) -> dict:
     lag, clarity = time_difference(sound[:, 0], sound[:, 1])
     spectrum = np.abs(np.fft.rfft(sound.mean(axis=1))) ** 2
     frequency = np.fft.rfftfreq(len(sound), 1 / RATE)
+    total = spectrum.sum() + 1e-30  # silence must not divide by zero
     bands = [
-        spectrum[(frequency > f / 2**0.5) & (frequency < f * 2**0.5)].sum() / spectrum.sum()
-        for f in BANDS
+        spectrum[(frequency > f / 2**0.5) & (frequency < f * 2**0.5)].sum() / total for f in BANDS
     ]
     return {
         "levels": levels,

@@ -8,7 +8,7 @@
 
 ## Answer
 
-Yes on speed: every candidate classifies a one-second window in under 32 ms at the 95th percentile, on one thread, against a label target of 300 ms. **Not yet shown** with the game running.
+Yes on speed: every candidate classifies a one-second window in under 32 ms at the 95th percentile, on one thread, against a label target of 300 ms. It holds [with Skyrim running](phase-0-skyrim-session.md) too: 38 ms or less.
 
 Speed does not separate the candidates. Behaviour on short windows does: EfficientAT was trained on 10-second clips, and `mn10` gives meaningless scores on a one-second window.
 
@@ -58,7 +58,7 @@ Models take turns within each round, so background load affects them equally. Te
 ## Limitations
 
 - **The PC was not idle.** These timings are probably slower than on a quiet machine: PANNs, whose code did not change, had a median of 4.1 ms in the earlier, quieter run.
-- **No game was running.** Contention with Skyrim could raise the p95 and maximum. This must be repeated with the game open.
+- **No game was running.** [Repeated with Skyrim](phase-0-skyrim-session.md) later the same day.
 - **One clip.** The scores show whether a model works at all, not how accurate it is. Phase 3 measures accuracy.
 - YAMNet and the others use different runtimes, so small differences between them mean little.
 - Fine-tuning on short clips may fix the EfficientAT failure. That was not tested.

@@ -21,11 +21,11 @@ Every stage emits timestamped events to a structured log, so latency can be meas
 |---|---|---|
 | Language | Python 3.12 | Decided |
 | Capture | WASAPI loopback, 48 kHz, every channel the output device exposes | [Works](results/phase-0-capture.md). Whole PC for the indicator, game only for the label ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)). Library chosen in Phase 1 |
-| Direction | Level and time differences between channels, in NumPy. No machine learning | Phase 0 checks which differences the game's output contains |
+| Direction | Level and time differences between channels, in NumPy. No machine learning | [Skyrim uses level only](results/phase-0-skyrim-session.md), on two channels. How to show "ahead or behind": [decision 0006](decisions/0006-direction-on-two-channels.md), proposed |
 | Recognition | Three approaches compared, the best exported to ONNX and run with ONNX Runtime | [Decision 0004](decisions/0004-compare-three-classifiers.md) |
 | Training | PyTorch on a GTX 1660 SUPER (6 GB) | Decided |
 | Ranking | Rules in a YAML file in the sound pack | Decided |
-| Overlay | Transparent, click-through PySide6 window over a borderless game | Checked in Phase 0 |
+| Overlay | Transparent, click-through PySide6 window over a borderless game | [Works over Skyrim](results/phase-0-skyrim-session.md) |
 | Vibration | XInput | Library chosen in Phase 5 |
 
 Nothing is rewritten in a compiled language unless profiling shows that Python misses the latency targets. Then only the path from capture to label moves, to Rust, with measurements before and after.
@@ -69,17 +69,17 @@ packs/skyrim/
 Cheapest first.
 
 1. **Synthetic.** Known clips mixed at known angles and levels. Exact ground truth; runs in CI with CC0 or generated audio.
-2. **Controlled test cell.** A small Skyrim mod plays a chosen sound at a set angle and distance in an empty room and logs it. Compared with the tool's own log.
+2. **Controlled test cell.** A script plays a chosen sound at a set angle and distance in an empty room, and the result is compared with the tool's own log. The game's console is enough for this ([decision 0007](decisions/0007-console-instead-of-a-test-mod.md), proposed).
 3. **Recorded sessions.** Real play, partly labelled by hand and replayed after every change.
 4. **Live play,** then feedback from deaf and hard-of-hearing players.
 
-The game and the audio capture use different clocks. Each test starts with a marker tone to align them, and the mod logs a high-resolution timer value with every event.
+The game and the audio capture use different clocks. In the silent test room, the first non-zero sample of a recording marks when a sound began.
 
 Reported for each release: latency (median, 95th and 99th percentile), direction error by angle and channel layout, recognition per sound, behaviour with two and three sounds at once, CPU use and frame-rate impact.
 
 ## Known limits
 
-- **Stereo cannot separate front from back** by level alone. Phase 0 checks whether surround output avoids this.
+- **Stereo cannot separate front from back.** In Skyrim the two are [identical](results/phase-0-skyrim-session.md) in level, timing and tone. Surround output has not been tested.
 - **Loudness is not distance.** A loud sound far away can match a quiet one nearby. Distance stays rough: "near" or "far".
 
 ## Out of scope

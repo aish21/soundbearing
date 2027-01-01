@@ -18,12 +18,12 @@ Version 1.0 comes after Phase 4, so that a small, finished tool exists before an
 
 | # | Question | Status |
 |---|---|---|
-| [1](https://github.com/aish21/soundbearing/issues/1) | Does Skyrim output surround sound with usable direction cues? | [Skyrim session](../spikes/skyrim_session/README.md) ready |
+| [1](https://github.com/aish21/soundbearing/issues/1) | Does Skyrim output surround sound with usable direction cues? | [Left and right, yes. Ahead and behind are identical on two channels](results/phase-0-skyrim-session.md) |
 | [2](https://github.com/aish21/soundbearing/issues/2) | Can Python capture the PC's audio at 48 kHz with a small, stable buffer, and one program's audio on its own? | [Yes, but one program alone takes 50 to 65 ms against 18 ms](results/phase-0-capture.md) |
-| [3](https://github.com/aish21/soundbearing/issues/3) | Does a click-through overlay draw over Skyrim without taking focus or costing frames? | Works on the desktop; [Skyrim session](../spikes/skyrim_session/README.md) ready |
+| [3](https://github.com/aish21/soundbearing/issues/3) | Does a click-through overlay draw over Skyrim without taking focus or costing frames? | [Yes. No frame cost was detected, in a noisy test](results/phase-0-skyrim-session.md) |
 | [4](https://github.com/aish21/soundbearing/issues/4) | Can Skyrim's sound archives be extracted and decoded? | [Yes](results/phase-0-sound-extraction.md) |
-| [5](https://github.com/aish21/soundbearing/issues/5) | Can a mod play a sound at a set position and log it precisely? | Open |
-| [6](https://github.com/aish21/soundbearing/issues/6) | Does a pretrained model run fast enough on the CPU? | [Yes without a game running](results/phase-0-baseline-classifier.md); to be repeated with Skyrim open |
+| [5](https://github.com/aish21/soundbearing/issues/5) | Can a mod play a sound at a set position and log it precisely? | [Yes for position, without a mod. The time must come from the recording](results/phase-0-skyrim-session.md) |
+| [6](https://github.com/aish21/soundbearing/issues/6) | Does a pretrained model run fast enough on the CPU? | [Yes, also with Skyrim running](results/phase-0-skyrim-session.md) |
 | [7](https://github.com/aish21/soundbearing/issues/7) | Are the candidate models' licences compatible with MIT? | [Yes, with one open question](decisions/0003-model-licences.md) |
 
 If an answer is "no", work stops until an alternative is agreed.
