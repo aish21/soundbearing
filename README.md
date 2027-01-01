@@ -4,7 +4,7 @@
 
 > "Dragon roar, left, far"
 
-**Status:** in development. The feasibility checks are under way; there is no working tool to download yet.
+**Status:** in development. The feasibility checks are finished and audio capture is next; there is no working tool to download yet.
 
 ## Why
 
@@ -55,8 +55,8 @@ What went wrong along the way is in the [failure log](docs/failures/), starting 
 
 | Phase | Builds | Status |
 |---|---|---|
-| 0 | Feasibility checks | In progress |
-| 1 | Audio capture and replay | |
+| 0 | Feasibility checks | Done |
+| 1 | Audio capture and replay | In progress |
 | 2 | Sound detection and direction | |
 | 3 | Sound recognition: dataset, three models compared, the best one shipped | |
 | 4 | Overlay, urgency ranking and **version 1.0** | |
