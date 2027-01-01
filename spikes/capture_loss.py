@@ -29,8 +29,8 @@ HERE = Path(__file__).parent
 
 def one_run(work, threads: int = 1, stall_s: float = 0) -> dict:
     """Four seconds of load between quiet spells, so the first and last blocks are prompt."""
-    ring, blocks, stop, runs = RingBuffer(), [], threading.Event(), [0]
-    capture = Capture(ring)
+    ring, blocks, stop, runs, gaps = RingBuffer(), [], threading.Event(), [0], []
+    capture = Capture(ring, lambda _kind, _frame, _clock, frames: gaps.append(frames))
 
     def on_block(data: bytes, arrived: float) -> None:
         capture.on_block(data, arrived)
@@ -53,7 +53,7 @@ def one_run(work, threads: int = 1, stall_s: float = 0) -> dict:
         for reader in readers:
             reader.join()
         time.sleep(1.5)  # a loss is found up to a second after it happens
-    return {"blocks": blocks, "gaps": list(capture.gaps), "runs": runs[0]}
+    return {"blocks": blocks, "gaps": gaps, "runs": runs[0]}
 
 
 def position(block: tuple[float, bytes], reference: dict) -> int:
@@ -117,7 +117,7 @@ def main(models: Path) -> None:
         blocks = r["blocks"]
         passed = position(blocks[-1], reference) - position(blocks[0], reference)
         lost = passed - (len(blocks) - 1) * BLOCK
-        reported = sum(gap.frames for gap in r["gaps"])
+        reported = sum(r["gaps"])
         ms = 1000 / RATE
         print(f"| {name} | {r['runs']} | {lost * ms:.0f} | {reported * ms:.0f} | {len(r['gaps'])} "
               f"| {(reported - lost) * ms:+.0f} |")  # fmt: skip

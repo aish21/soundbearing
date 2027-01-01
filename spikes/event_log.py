@@ -1,6 +1,7 @@
 """Phase 1 design question: can a stage write its events straight to disk, or must it hand them on?
 
-Throwaway. Times three ways of recording 20,000 events, as seen by the thread that emits them.
+Throwaway. Times three ways of recording 20,000 events, and then the finished log, as seen by
+the thread that emits them.
 
 Usage: python event_log.py   (about 10 s; writes to %LOCALAPPDATA%, outside OneDrive)
 """
@@ -13,6 +14,8 @@ import time
 from pathlib import Path
 
 import numpy as np
+
+from soundbearing.events import EventLog, read_events
 
 COUNT = 20_000
 EVENT = {"kind": "gap", "frame": 123_456_789, "clock": 899212.6917349, "data": {"frames": 1440}}
@@ -61,9 +64,13 @@ def main() -> None:
     print(f"| Hand to a queue; another thread writes | {timed(lambda: waiting.put(EVENT))} |")
     waiting.put(None)
     thread.join()
+    with EventLog(folder / "finished.jsonl") as log:
+        took = timed(lambda: log.emit("gap", 123_456_789, 899212.6917349, frames=1440))
+        print(f"| The finished log: make the line, hand it to a queue | {took} |")
+    print(f"Events in the finished log: {len(read_events(folder / 'finished.jsonl')) - 1}")
     lines = (folder / "queued.jsonl").read_text(encoding="utf-8").splitlines()
     print(f"Lines written through the queue: {len(lines)} of {COUNT}, last: {lines[-1]}")
-    for name in ("flushed", "buffered", "queued"):
+    for name in ("flushed", "buffered", "queued", "finished"):
         (folder / f"{name}.jsonl").unlink()
     folder.rmdir()
 

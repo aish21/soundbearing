@@ -6,19 +6,10 @@ The reasons for this design are in docs/decisions/0009-whole-pc-capture.md.
 import math
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
 
 import pyaudiowpatch as pa
 
 from soundbearing.ring_buffer import RingBuffer
-
-
-@dataclass(frozen=True)
-class Gap:
-    """Sound that never arrived, and the silence that stands in for it."""
-
-    start: int  # first frame of the silence. The sound was lost up to a second earlier
-    frames: int
 
 
 class Capture:
@@ -27,11 +18,21 @@ class Capture:
     A frame's number says when it happened only if no sound goes missing unnoticed, and the
     capture library gives no warning when it does. So every block's arrival is compared with
     the clock. Sound that is only late catches up; lost sound never does.
+
+    Lost sound is replaced by silence and reported as a "gap" event. Its `frame` is the first
+    frame of the silence and its `frames` the length. The sound itself was lost up to a
+    second earlier.
     """
 
-    def __init__(self, ring: RingBuffer, rate: int = 48_000, window_s: float = 0.5) -> None:
-        self.gaps: list[Gap] = []
+    def __init__(
+        self,
+        ring: RingBuffer,
+        emit: Callable[..., None],
+        rate: int = 48_000,
+        window_s: float = 0.5,
+    ) -> None:
         self._ring = ring
+        self._emit = emit  # called as emit(kind, frame, clock, **details): see EventLog.emit
         self._rate = rate
         self._window_s = window_s
         self._on_time: float | None = None  # the lateness of a block that was not held up
@@ -55,7 +56,8 @@ class Capture:
         behind_s = self._least_late - self._on_time
         lost = round(behind_s * self._rate / self._ring.block_frames)
         if lost > 0:
-            self.gaps.append(Gap(self._ring.written, lost * self._ring.block_frames))
+            frames = lost * self._ring.block_frames
+            self._emit("gap", self._ring.written, arrived, frames=frames)
             self._ring.skip(lost)
         else:
             self._on_time = self._least_late  # the two clocks drift apart slowly: follow them
