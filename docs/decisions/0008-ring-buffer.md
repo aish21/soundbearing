@@ -1,7 +1,7 @@
 # 0008: How capture shares sound with the rest of the tool
 
 - **Date:** 1 January 2027
-- **Status:** Proposed
+- **Status:** Accepted. Built in Phase 1.
 
 ## Context
 
@@ -21,7 +21,7 @@ Two questions are open: how to stop a reader copying sound while it is being ove
 
 Numbers are from the [comparison](../results/phase-1-ring-buffer.md). Options 4 and 5 were not measured.
 
-**Proposed: option 3.** Once stored, a block never changes. When the ring comes round, its slot is pointed at a new block, and a reader still holding the old one keeps it intact. The lock covers a few references, not the sound itself.
+**Choice: option 3.** Once stored, a block never changes. When the ring comes round, its slot is pointed at a new block, and a reader still holding the old one keeps it intact. The lock covers a few references, not the sound itself.
 
 ## Question 2: what happens in silence
 
@@ -29,11 +29,11 @@ When nothing is playing, the whole-PC stream [delivers nothing at all](../result
 
 | Option | For | Against |
 |---|---|---|
-| A. Play silence, so that the stream never stops | Frame numbers always match time. Any gap then means lost sound | One more stream to run. May stop the audio device from sleeping. Not yet tested |
+| A. Play silence, so that the stream never stops | Frame numbers always match time. Any gap then means lost sound | One more stream to run. May stop the audio device from sleeping |
 | B. Fill gaps with zeros, using the clock | Nothing extra is played | Cannot tell silence from lost sound |
 | C. Store a time with each block | Nothing is invented | Every reader must handle gaps |
 
-**Proposed: option A, if a test with nothing else playing confirms it.** Otherwise option C.
+**Choice: option A.** In a [test with nothing else playing](../results/phase-1-ring-buffer.md), 11.57 seconds gave only 4.45 seconds of frames without it. With it, 13.77 seconds gave 13.77.
 
 ## Details that follow
 
@@ -46,4 +46,5 @@ When nothing is playing, the whole-PC stream [delivers nothing at all](../result
 ## What would change it
 
 - Lost sound in a long session with Skyrim running. Option 5 is the next step.
+- The silent stream causing trouble on some audio devices. Option C is the fallback.
 - A capture library that delivers blocks of varying length.

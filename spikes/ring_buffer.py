@@ -5,6 +5,7 @@ Throwaway. Compares ways of sharing a ring buffer between threads, with real cap
 Usage: python ring_buffer.py tear              (no sound, about 15 s)
        python ring_buffer.py load MODELS_DIR   (faint hiss, about 1 min; after prepare.py)
        python ring_buffer.py load MODELS_DIR greedy   (one load, three rounds in rotated order)
+       python ring_buffer.py silence           (faint hiss, about 30 s; nothing else may play)
 
 "load" works whatever else is playing: a second recorder, in its own idle process, captures the
 same sound, and the two recordings must match sample for sample.
@@ -242,6 +243,47 @@ def one_run(design: type, work) -> dict:
     }
 
 
+def silence() -> None:
+    """Hiss, a pause, hiss again. Does the number of frames still match the clock?"""
+    print("| Our own silent stream | Seconds by the clock | Seconds of frames | Longest gap s "
+          "| Blocks that are all zeros | Overflow flags |\n|" + "---|" * 6)  # fmt: skip
+    for keep_alive in (False, True):
+        blocks: list[tuple[float, bool]] = []
+        flags: list[int] = []
+
+        def callback(data, _frames, _time, status, blocks=blocks, flags=flags):
+            blocks.append((time.perf_counter(), not any(data)))
+            if status:
+                flags.append(status)
+            return None, pa.paContinue
+
+        def zeros(_data, frames, _time, _status):
+            return bytes(frames * 8), pa.paContinue
+
+        audio = pa.PyAudio()
+        if keep_alive:
+            output = audio.get_host_api_info_by_type(pa.paWASAPI)["defaultOutputDevice"]
+            silent = audio.open(RATE, 2, pa.paFloat32, output=True, output_device_index=output,
+                                frames_per_buffer=BLOCK, stream_callback=zeros)  # fmt: skip
+        stream = open_loopback(audio, callback)
+        with tempfile.TemporaryDirectory() as folder:
+            for pause in (6, 0):
+                hiss = [sys.executable, str(HERE / "02_capture.py"), "play", "1", "2"]
+                subprocess.run([*hiss, str(Path(folder) / "played.npy")], check=True)
+                time.sleep(pause)
+        stream.close()
+        if keep_alive:
+            silent.close()
+        audio.terminate()
+        times = np.array([t for t, _ in blocks])
+        frames = (len(times) - 1) * BLOCK / RATE
+        quiet = sum(empty for _, empty in blocks)
+        state = "on" if keep_alive else "off"
+        print(f"| {state} | {times[-1] - times[0]:.2f} | {frames:.2f} "
+              f"| {np.diff(times).max():.3f} | {quiet} of {len(blocks)} "
+              f"| {len(flags)} |")  # fmt: skip
+
+
 def load(models: Path, only: str = "") -> None:
     benchmark = script("06_baseline_classifier/benchmark.py")
     _, size, classify = benchmark.load(models, 1)["EfficientAT mn10, repeated to 10 s"]
@@ -302,6 +344,8 @@ def load(models: Path, only: str = "") -> None:
 if __name__ == "__main__":
     if sys.argv[1:] == ["tear"]:
         tear()
+    elif sys.argv[1:] == ["silence"]:
+        silence()
     elif sys.argv[1:2] == ["record"] and len(sys.argv) == 3:
         record(Path(sys.argv[2]))
     elif sys.argv[1:2] == ["load"] and len(sys.argv) in (3, 4):

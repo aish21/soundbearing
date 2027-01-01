@@ -11,6 +11,7 @@
 - **Capture keeps up while the slowest model runs in the same program.** 12 runs of 5 seconds, and not one frame differed from a second recorder.
 - **Plain Python work that never pauses makes capture lose sound,** whichever design is used. A ring of whole blocks loses far less than the others.
 - **The capture library did not report the loss.** SoundBearing must detect it for itself.
+- **Playing silence keeps the stream running,** so frame numbers match the clock.
 
 ## Designs compared
 
@@ -56,6 +57,17 @@ The slowest model is EfficientAT mn10 with its input repeated to 10 seconds. It 
 
 **Time to store one block:** median 9 to 20 microseconds in every run, against 10,000 between blocks. Under the plain loop, `LockedSamples` sometimes took 20 to 33 ms, because capture was waiting for a reader that held the lock.
 
+## Does the frame count match the clock?
+
+A faint hiss for 2 seconds, a pause, then the hiss again, with nothing else playing. Run twice, with the same result to within 0.2 seconds.
+
+| Our own silent stream | Seconds by the clock | Seconds of frames | Longest gap between blocks |
+|---|---|---|---|
+| Off | 11.57 | 4.45 | 7.1 s |
+| On | 13.77 | 13.77 | 13 ms |
+
+The silent stream contains only zeros, so it adds nothing to the sound: 976 of the 1,378 blocks recorded with it on were entirely zero.
+
 ## Method
 
 A second recorder runs in its own idle process and captures the same sound. The two recordings must match sample for sample, so the test works whatever is playing. As a control, one frame was removed from a good recording, and the comparison noticed every time.
@@ -64,16 +76,18 @@ A second recorder runs in its own idle process and captures the same sound. The 
 $py = "$env:USERPROFILE\anaconda3\envs\soundbearing-spikes\python.exe"
 $models = "$env:LOCALAPPDATA\soundbearing-spikes\06"
 & $py spikes/ring_buffer.py tear
+& $py spikes/ring_buffer.py silence
 & $py spikes/ring_buffer.py load $models
 & $py spikes/ring_buffer.py load $models model
 & $py spikes/ring_buffer.py load $models greedy
 ```
 
-Only the `model` command was run from exactly this commit. The others were run shortly before; later edits changed the printed table, the order and number of runs, and the layout of the code, not what is measured.
+Only the `model` command was run from exactly this commit. `silence` was added afterwards. The others were run shortly before; later edits changed the printed table, the order and number of runs, and the layout of the code, not what is measured.
 
 ## Limitations
 
 - **Short runs, without Skyrim.** Hours of play may show more.
+- **The silent stream was tested for seconds, not hours,** on one output device. Whether it stops the device from sleeping was not checked.
 - **One stream.** The game-only stream uses another library, and was not tested here.
 - **The plain loop is a worst case.** No planned part works that way, but a slow piece of ordinary Python would behave like a milder version of it.
 - **The lateness columns are not used** for runs that lost sound: they assume that nothing is missing.
