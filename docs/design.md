@@ -1,6 +1,6 @@
 # System design
 
-What SoundBearing is, how its parts fit together and how each part is tested. Only the [ring buffer](../src/soundbearing/ring_buffer.py) and [whole-PC capture](../src/soundbearing/capture.py) are built so far; a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
+What SoundBearing is, how its parts fit together and how each part is tested. Only the [ring buffer](../src/soundbearing/ring_buffer.py), [whole-PC capture](../src/soundbearing/capture.py) and the [event log](../src/soundbearing/events.py) are built so far; a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
 
 ## Principles
 
@@ -15,7 +15,7 @@ What SoundBearing is, how its parts fit together and how each part is tested. On
 
 The parts and how data moves between them are drawn in [architecture.md](architecture.md).
 
-Every stage emits timestamped events to a structured log, so latency can be measured per stage and a recording can be replayed with identical results.
+Every stage emits timestamped events to a structured log, so latency can be measured per stage and a recording can be replayed with identical results ([decision 0010](decisions/0010-event-log.md)).
 
 | Part | Choice | Status |
 |---|---|---|

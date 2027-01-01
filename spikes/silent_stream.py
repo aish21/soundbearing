@@ -58,8 +58,8 @@ def measure(way: str) -> str:
 
 
 def package() -> None:
-    ring, first = RingBuffer(), []
-    capture = Capture(ring)
+    ring, first, gaps = RingBuffer(), [], []
+    capture = Capture(ring, lambda *event, **details: gaps.append((event, details)))
 
     def on_block(data: bytes, arrived: float) -> None:
         if not first:
@@ -69,7 +69,7 @@ def package() -> None:
     with WholePcSource(on_block):
         time.sleep(20)
         elapsed, written = time.perf_counter() - first[0], ring.written
-    print(f"{elapsed:.2f} s by the clock, {written / RATE:.2f} s of frames, gaps: {capture.gaps}")
+    print(f"{elapsed:.2f} s by the clock, {written / RATE:.2f} s of frames, gaps: {gaps}")
 
 
 if __name__ == "__main__":
