@@ -261,10 +261,12 @@ def start() -> None:
             grey = picture() if has_focus() else np.ones((720, 1280))
             # An open console darkens the lower part: 0.5 of the upper part here, against 0.98.
             if grey[452:470, 200:1200].mean() < 0.65 * grey[430:444, 200:1200].mean():
-                for char in "help":  # enough text for console_open() to recognise
+                for char in "help get 1":  # a long list, which console_open() can recognise
                     press(char)
                 press("enter")
                 time.sleep(1)
+                if not console_open():
+                    raise SystemExit("The console cannot be recognised")
                 set_console(False)
                 print("At the main menu")
                 return
