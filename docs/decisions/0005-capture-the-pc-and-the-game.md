@@ -1,7 +1,7 @@
 # 0005: Capture both the whole PC and the game
 
 - **Date:** 1 January 2027
-- **Status:** Accepted. Built in Phase 1, after the measurements are repeated with Skyrim.
+- **Status:** Accepted. Built in Phase 1. The gap between the streams was [confirmed with Skyrim](../results/phase-0-skyrim-session.md): 38 to 41 ms.
 
 ## Context
 
@@ -36,6 +36,5 @@ Each stage gets the stream that fits its time limit. The label stage can wait an
 
 ## What would change it
 
-- The game-only delay turning out shorter with Skyrim, which would favour option 2.
 - Withdrawn indicators proving more distracting than helpful.
 - The second stream costing too much CPU time.

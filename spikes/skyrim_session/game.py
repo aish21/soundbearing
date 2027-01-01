@@ -196,12 +196,14 @@ def undisturbed(measure: Callable[[], object], tries: int = 5) -> object:
         watcher.start()
         try:
             result = measure()
+            if paused() or console_open() or question():
+                lost.set()
         except FocusLost:
             lost.set()
         finally:
             finished.set()
             watcher.join()
-        if not (lost.is_set() or paused() or console_open() or question()):
+        if not lost.is_set():
             return result
         print(
             "Skyrim lost focus or paused, so this measurement is discarded and repeated", flush=True
