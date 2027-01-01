@@ -93,3 +93,20 @@ def test_no_frame_is_mixed_up_or_unaccounted_for_while_capture_is_writing():
     assert received + lost == position
     assert received > 0
     assert lost > 0  # otherwise the reader was never overtaken, and this proved little
+
+
+def test_skipping_moves_the_count_on_and_leaves_silence():
+    ring = filled(3)
+    ring.skip(2)
+    assert ring.written == 10
+    chunk = ring.read(start=4, count=6)
+    assert chunk.samples[:, 0].tolist() == [4, 5, 0, 0, 0, 0]
+
+
+def test_skipping_more_than_the_ring_holds_leaves_only_silence():
+    ring = filled(4)
+    ring.skip(10)
+    assert ring.written == 28
+    chunk = ring.read(start=0, count=8)
+    assert (chunk.start, chunk.lost) == (20, 20)
+    assert not chunk.samples.any()
