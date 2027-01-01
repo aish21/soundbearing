@@ -6,13 +6,13 @@ Who wrote each part of this repository. Updated in every pull request.
 - **AI-assisted:** written by the owner and a coding agent together.
 - **AI-written:** written by a coding agent (Claude Code) at the owner's direction. The agent also reviews and merges it.
 
-The owner directs; she does not write code ([decision 0002](decisions/0002-authorship-model.md)). For core modules, the notes column says whether her walkthrough and defence are done.
+The owner directs; she does not write code ([decision 0002](decisions/0002-authorship-model.md)). For core modules, the notes column says whether her walkthrough is done.
 
-No pipeline code exists yet. Every scaffold file is AI-written, except the design in `CLAUDE.md`, which is AI-assisted.
+No pipeline code exists yet. Every scaffold file is AI-written, except `CLAUDE.md` and the design and roadmap split out of it, which are AI-assisted.
 
 | Part | Authorship | Notes |
 |---|---|---|
-| `CLAUDE.md` | AI-assisted | Project design and working rules |
+| `CLAUDE.md` | AI-assisted | Working rules |
 | `README.md` | AI-written | |
 | `LICENSE` | AI-written | Standard MIT text, added by the agent |
 | `.gitignore` | AI-written | |
@@ -22,9 +22,12 @@ No pipeline code exists yet. Every scaffold file is AI-written, except the desig
 | `.github/workflows/ci.yml` | AI-written | |
 | `.github/pull_request_template.md` | AI-written | |
 | `docs/AUTHORSHIP.md` | AI-written | |
+| `docs/design.md` | AI-assisted | Split out of `CLAUDE.md` |
+| `docs/roadmap.md` | AI-assisted | Split out of `CLAUDE.md` |
 | `docs/decisions/0001-project-name.md` | AI-written | The owner made the decision |
 | `docs/decisions/0002-authorship-model.md` | AI-written | The owner made the decision |
 | `docs/decisions/0003-model-licences.md` | AI-written | Licence research for issue #7 |
+| `docs/decisions/0004-compare-three-classifiers.md` | AI-written | The owner raised the question and agreed the plan |
 | `docs/failures/README.md` | AI-written | |
 | `docs/failures/0001-one-thread-benchmark-used-four-cores.md` | AI-written | |
 | `docs/results/README.md` | AI-written | |
@@ -32,4 +35,3 @@ No pipeline code exists yet. Every scaffold file is AI-written, except the desig
 | `docs/results/phase-0-sound-extraction.md` | AI-written | |
 | `spikes/04_extract_sounds.py` | AI-written | Throwaway check for issue #4 |
 | `spikes/06_baseline_classifier/` | AI-written | Throwaway check for issue #6; loads the models with their authors' code, which is downloaded, not included |
-| `docs/interview/README.md` | AI-written | The notes themselves are written by the owner |

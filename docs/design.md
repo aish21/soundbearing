@@ -1,0 +1,98 @@
+# System design
+
+What SoundBearing is, how its parts fit together and how each part is tested. Nothing here is built yet, except where a result is linked. The order of work is in the [roadmap](roadmap.md).
+
+## Principles
+
+1. **Audio only at runtime.** The tool reads the PC's audio output. It never reads game memory, injects code or hooks the game's rendering. This lets it work on games that cannot be modded, and keeps it clear of anti-cheat systems.
+2. **Skyrim is the test bed, not the product.** A Skyrim mod is used only to produce ground truth. Anything specific to a game lives in a sound pack, never in the core.
+3. **Parity, not advantage.** Never show more than a hearing player would hear.
+4. **Single-player games only.**
+5. **CPU only at runtime.**
+6. **Honest uncertainty.** A low-confidence sound is shown as "unknown sound, left", never as a wrong label.
+
+## Pipeline
+
+```
+PC audio output
+      │  loopback capture (ring buffer)
+      ▼
+  Onset detection ──► Direction estimate ──► Stage 1 event (indicator)
+      │
+      ▼
+  Classifier (ONNX, CPU) ──► Stage 2 event (label + confidence)
+      │
+      ▼
+  Urgency ranking (sound-pack rules) ──► Overlay / vibration / recent list
+```
+
+Every stage emits timestamped events to a structured log, so latency can be measured per stage and a recording can be replayed with identical results.
+
+| Part | Choice | Status |
+|---|---|---|
+| Language | Python 3.12 | Decided |
+| Capture | WASAPI loopback, 48 kHz, every channel the output device exposes | Library chosen in Phase 0: `soundcard` or `PyAudioWPatch` |
+| Direction | Level and time differences between channels, in NumPy. No machine learning | Phase 0 checks which differences the game's output contains |
+| Recognition | Three approaches compared, the best exported to ONNX and run with ONNX Runtime | [Decision 0004](decisions/0004-compare-three-classifiers.md) |
+| Training | PyTorch on a GTX 1660 SUPER (6 GB) | Decided |
+| Ranking | Rules in a YAML file in the sound pack | Decided |
+| Overlay | Transparent, click-through PySide6 window over a borderless game | Checked in Phase 0 |
+| Vibration | XInput | Library chosen in Phase 5 |
+
+Nothing is rewritten in a compiled language unless profiling shows that Python misses the latency targets. Then only the path from capture to label moves, to Rust, with measurements before and after.
+
+## Latency
+
+| Stage | What appears | Target, 95th percentile |
+|---|---|---|
+| 1. Indicator | "Sound, left" | 50 ms from onset to screen |
+| 2. Label | "Trap click, left" | 300 ms from onset to label |
+
+These are starting hypotheses, to be revised from data. Until the overlay exists in Phase 4, Stage 1 is measured from onset to event, not to screen.
+
+CPU time is measured beside latency, because elapsed time alone hides what the game loses ([failure 0001](failures/0001-one-thread-benchmark-used-four-cores.md)).
+
+## Recognition
+
+The same dataset and the same tests serve all three approaches, so the comparison is fair.
+
+1. **Labels.** Chosen by what matters to a player who cannot hear the sound, not by what is easy to classify.
+2. **Collection and cleaning.** Extract the game's effects, use folder names as draft labels, remove duplicates and placeholders, and check a sample by ear.
+3. **Variations.** Mix each recording at different distances and levels, with echo and overlapping sounds, to imitate what the game outputs.
+4. **Splits.** By original recording. If variations of one recording were in both training and test data, the score would mean nothing.
+5. **Training.** A: a small layer on a fixed pretrained model. B: a pretrained model, fine-tuned. C: a small network designed and trained from scratch.
+6. **Comparison.** Precision and recall per sound, a confusion table, calibration of the "unknown" threshold, latency, CPU time, size, and accuracy as training data shrinks.
+7. **Optimisation and final test.** Shrink the winner, then test it on recorded gameplay that no model has seen.
+
+## Sound packs
+
+One folder per game. The core works with any valid pack.
+
+```
+packs/skyrim/
+  pack.yaml        # name, version, labels, categories
+  urgency.yaml     # ranking and display rules
+  model.onnx       # not in the repository: publishing weights is undecided
+```
+
+## Testing
+
+Cheapest first.
+
+1. **Synthetic.** Known clips mixed at known angles and levels. Exact ground truth; runs in CI with CC0 or generated audio.
+2. **Controlled test cell.** A small Skyrim mod plays a chosen sound at a set angle and distance in an empty room and logs it. Compared with the tool's own log.
+3. **Recorded sessions.** Real play, partly labelled by hand and replayed after every change.
+4. **Live play,** then feedback from deaf and hard-of-hearing players.
+
+The game and the audio capture use different clocks. Each test starts with a marker tone to align them, and the mod logs a high-resolution timer value with every event.
+
+Reported for each release: latency (median, 95th and 99th percentile), direction error by angle and channel layout, recognition per sound, behaviour with two and three sounds at once, CPU use and frame-rate impact.
+
+## Known limits
+
+- **Stereo cannot separate front from back** by level alone. Phase 0 checks whether surround output avoids this.
+- **Loudness is not distance.** A loud sound far away can match a quiet one nearby. Distance stays rough: "near" or "far".
+
+## Out of scope
+
+Dialogue captions or speech-to-text, multiplayer games, macOS, Linux, consoles, and any server, account or telemetry.

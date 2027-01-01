@@ -31,3 +31,6 @@ __pycache__/
 
 # Phase 0 output (the scripts are tracked)
 spikes/output/
+# Private working notes
+CLAUDE.local.md
+notes/
