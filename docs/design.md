@@ -1,6 +1,6 @@
 # System design
 
-What SoundBearing is, how its parts fit together and how each part is tested. Only the [ring buffer](../src/soundbearing/ring_buffer.py) is built so far; a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
+What SoundBearing is, how its parts fit together and how each part is tested. Only the [ring buffer](../src/soundbearing/ring_buffer.py) and [whole-PC capture](../src/soundbearing/capture.py) are built so far; a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
 
 ## Principles
 
@@ -20,7 +20,7 @@ Every stage emits timestamped events to a structured log, so latency can be meas
 | Part | Choice | Status |
 |---|---|---|
 | Language | Python 3.12 | Decided |
-| Capture | WASAPI loopback, 48 kHz, every channel the output device exposes | [Works](results/phase-0-capture.md). Whole PC for the indicator, game only for the label ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)). Library chosen in Phase 1 |
+| Capture | WASAPI loopback, 48 kHz, every channel the output device exposes | [Works](results/phase-0-capture.md). Whole PC for the indicator, game only for the label ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)). PyAudioWPatch for the whole PC ([decision 0009](decisions/0009-whole-pc-capture.md)) |
 | Direction | Level and time differences between channels, in NumPy. No machine learning | [Skyrim uses level only](results/phase-0-skyrim-session.md), on two channels. A sound that is equal in both is shown as "ahead or behind" ([decision 0006](decisions/0006-direction-on-two-channels.md)) |
 | Recognition | Three approaches compared, the best exported to ONNX and run with ONNX Runtime | [Decision 0004](decisions/0004-compare-three-classifiers.md) |
 | Training | PyTorch on a GTX 1660 SUPER (6 GB) | Decided |
