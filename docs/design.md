@@ -5,7 +5,7 @@ What SoundBearing is, how its parts fit together and how each part is tested. No
 ## Principles
 
 1. **Audio only at runtime.** The tool reads the PC's audio output. It never reads game memory, injects code or hooks the game's rendering. This lets it work on games that cannot be modded, and keeps it clear of anti-cheat systems.
-2. **Skyrim is the test bed, not the product.** A Skyrim mod is used only to produce ground truth. Anything specific to a game lives in a sound pack, never in the core.
+2. **Skyrim is the test bed, not the product.** Its console is used only to produce ground truth. Anything specific to a game lives in a sound pack, never in the core.
 3. **Parity, not advantage.** Never show more than a hearing player would hear.
 4. **Single-player games only.**
 5. **CPU only at runtime.**

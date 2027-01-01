@@ -34,7 +34,7 @@ Audio features are written from scratch once, and checked against a reference, b
 
 ## Legal and data rules
 
-- **Never commit game assets:** no extracted audio, no recordings of game audio, no Bethesda files in the test mod. Commit the scripts, not the data.
+- **Never commit game assets:** no extracted audio, no recordings of game audio, no Bethesda files. Commit the scripts, not the data.
 - **Keep recordings and extracted audio outside the repository,** and outside synced folders such as OneDrive, which copy ignored files too.
 - **Model weights stay out of the repository** until their publication is decided.
 - **Test audio in CI** is CC0 or generated. Record each source and licence in `tests/fixtures/SOURCES.md`.
