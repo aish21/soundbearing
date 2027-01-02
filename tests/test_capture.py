@@ -169,6 +169,18 @@ def test_lost_sound_leaves_frame_zero_where_it_was():
     assert timed[-1].frame > gaps[0].start
 
 
+def test_after_a_loss_that_was_not_whole_blocks_frame_zero_takes_up_the_rest():
+    # 53 ms never arrive. Silence can only stand in for whole blocks, so 50 ms is reported
+    # and later frames are numbered 3 ms early. The next time given puts that right.
+    timed = []
+    gaps, _ = captured(every_10_ms(0, 1) + [t + 0.053 for t in every_10_ms(1, 3)], timed)
+    assert [gap.frames for gap in gaps] == [5 * BLOCK]
+    before = [event.frame_zero for event in timed if event.frame < gaps[0].start]
+    after = [event.frame_zero for event in timed if event.frame > gaps[0].start]
+    assert before == pytest.approx([-0.01] * len(before)) and before
+    assert after == pytest.approx([-0.007] * len(after)) and after
+
+
 @pytest.mark.local
 def test_hears_what_the_pc_plays():
     import pyaudiowpatch as pa
