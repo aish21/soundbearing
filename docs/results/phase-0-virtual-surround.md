@@ -72,4 +72,4 @@ The `channels` part was run in Skyrim as a separate script, then moved into `ses
 - **One sound at a time.** Overlapping sounds would mix their patterns.
 - **Only Windows Sonic was tested.** Dolby Atmos, DTS and headset software each process sound in their own way, so the clues would have to be learnt for each.
 - **A real surround output was not available.** One with its own rear channels may behave differently.
-- The extra delay that Windows Sonic adds was not measured.
+- The extra delay that Windows Sonic adds was not measured here. It was [measured later](phase-1-game-stream.md): 50 ms on the whole-PC stream, and none on the game-only stream.

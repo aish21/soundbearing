@@ -20,7 +20,7 @@ Four libraries were [tried in Phase 0](../results/phase-0-capture.md). A closer 
 | 2. cspa | One library for both streams. Reports gaps itself | Two months old. Behaved oddly in the trial above |
 | 3. Talk to Windows directly | Windows' own position for every block, so loss is known exactly | Much more code, and harder to explain |
 
-**Choice: option 1.** Apache 2.0, which an MIT project may depend on. The library for the game-only stream is chosen later, after a direct test.
+**Choice: option 1.** Apache 2.0, which an MIT project may depend on. The library for the game-only stream is chosen later, after a direct test ([decision 0012](0012-game-only-stream.md)).
 
 ## Question 2: how to notice lost sound
 
