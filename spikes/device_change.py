@@ -17,8 +17,10 @@ Usage: python device_change.py          (faint hiss on two devices, about 1 minu
        python device_change.py devices  (no sound: lists the devices and changes nothing)
        python device_change.py unplug   (faint hiss, 45 s, on the second output: unplug it
                                          after about 10 s, and plug it in again 10 s later)
+       python device_change.py cost     (no sound: what one question to Windows costs)
 """
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -33,6 +35,7 @@ from pycaw.callbacks import MMNotificationClient
 from pycaw.constants import EDataFlow, ERole
 from pycaw.pycaw import AudioUtilities, IAudioMeterInformation, IAudioSessionControl2
 
+from soundbearing import outputs as asking
 from soundbearing.capture import WholePcSource
 from soundbearing.game_source import GameSource
 from soundbearing.pipeline import Pipeline
@@ -337,7 +340,29 @@ def devices() -> tuple[str, str]:
     return home, others[0]
 
 
+def cost(times: int = 500) -> None:
+    """What the tool pays each second to ask where the game is playing, and once for a name."""
+    took, used = [], time.process_time()
+    for _ in range(times):
+        start = time.perf_counter()
+        seen = asking.look(os.getpid())
+        took.append((time.perf_counter() - start) * 1e3)
+    used = (time.process_time() - used) * 1e3 / times
+    median, p99 = np.percentile(took, [50, 99])
+    print(f"Outputs switched on: {len(seen.present)}")
+    print(f"Asked {times} times, ms: median {median:.2f}, 99th {p99:.2f}, worst {max(took):.2f}")
+    print(f"Processor time for each: {used:.2f} ms")
+    names = []
+    for _ in range(20):
+        start = time.perf_counter()
+        asking.name(seen.default)
+        names.append((time.perf_counter() - start) * 1e3)
+    print(f"The name of an output, ms: median {np.median(names):.1f}, worst {max(names):.1f}")
+
+
 def main() -> None:
+    if sys.argv[1:] == ["cost"]:
+        return cost()
     home, other = devices()
     if sys.argv[1:] == ["devices"]:
         return
