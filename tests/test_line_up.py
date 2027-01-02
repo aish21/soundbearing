@@ -1,6 +1,11 @@
+import os
+import time
+
 import numpy as np
 import pytest
 
+from soundbearing.capture import WholePcSource
+from soundbearing.game_source import GameSource
 from soundbearing.line_up import ONCE_FOUND, PIECE, SEARCH, fit
 from soundbearing.pipeline import Pipeline
 from soundbearing.recording import Recorder, Recording
@@ -239,3 +244,20 @@ def test_a_replay_lines_up_in_exactly_the_same_way(tmp_path):
     Recording(tmp_path / "a.sbrec").replay(replayed.on_pc_block, replayed.on_game_block)
     assert again == events
     assert (replayed.line_up.offset, replayed.line_up.lined_up) == (12_345, True)
+
+
+@pytest.mark.local
+def test_live_streams_are_lined_up_to_the_frame():
+    from test_game_source import place, playing
+
+    events = []
+    pipeline = Pipeline(lambda kind, frame, _clock, **data: events.append((kind, frame, data)))
+    with playing(4) as played:
+        with WholePcSource(pipeline.on_pc_block), GameSource(os.getpid(), pipeline.on_game_block):
+            time.sleep(2.5)
+    assert pipeline.line_up.lined_up and [kind for kind, _, _ in events] == ["lined_up"]
+    # The hiss is known, so each stream can be placed against it: frame 0 of each stream is
+    # some sample of the hiss, and the difference is how far apart the streams truly are.
+    heard = [ring.read(ring.written - RATE, RATE) for ring in (pipeline.pc, pipeline.game)]
+    pc_zero, game_zero = (place(chunk.samples[:, 0], 0, played) - chunk.start for chunk in heard)
+    assert pipeline.line_up.offset == game_zero - pc_zero

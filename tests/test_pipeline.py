@@ -158,7 +158,11 @@ def test_a_live_session_of_both_streams_replays_identically(tmp_path):
         return [(e.kind, e.frame, e.data) for e in read_events(path)[1:]]
 
     original = state(pipeline, seen(tmp_path / "live.jsonl"))
-    assert [(kind, data["stream"]) for kind, _, data in original[0]] == [("gap", "game")]
+    # The streams were lined up, then the game's stream lost sound. Whether they were lined
+    # up again before the hiss ended depends on how soon the loss was found.
+    kinds = [(kind, data["stream"]) for kind, _, data in original[0]]
+    assert kinds[:2] == [("lined_up", "game"), ("gap", "game")]
+    assert kinds[2:] in ([], [("lined_up", "game")])
     assert pipeline.pc.written > 2 * RATE and pipeline.game.written > 2 * RATE
     with EventLog(tmp_path / "replay.jsonl") as log:
         again = Pipeline(log.emit)
