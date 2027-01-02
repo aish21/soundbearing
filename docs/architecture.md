@@ -16,9 +16,9 @@ flowchart LR
     G[Game] --> M[Windows audio mixer]
     O[Other programs] --> M
     M --> S[Monitor or headphones]
-    M -. "everything, about 18 ms" .-> B[SoundBearing capture]
+    M -. "everything, about 20 ms" .-> B[SoundBearing capture]
     B -. "silence, so the mixer never stops" .-> M
-    G -. "game only, about 60 ms" .-> B
+    G -. "game only, about 55 ms" .-> B
     B --> V[Overlay window]
     V --> P((Player))
     S --> P
@@ -27,9 +27,9 @@ flowchart LR
     class B,V done
 ```
 
-**What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-0-capture.md). SoundBearing will use both: the fast one for the direction, the clean one for the name ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)).
+**What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-1-capture-latency.md), through the finished pipeline. SoundBearing will use both: the fast one for the direction, the clean one for the name ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)).
 
-**The gap between the two is not fixed.** Each listener gets a delay of its own when it starts, and virtual surround such as Windows Sonic [adds 50 ms to the fast copy alone](results/phase-1-game-stream.md), so that the clean copy arrives first. The two are lined up by matching their sound: see diagram 6.
+**The gap between the two is not fixed.** Each listener gets a delay of its own when it starts, and virtual surround such as Windows Sonic [adds 40 to 50 ms to the fast copy alone](results/phase-1-game-stream.md), so that the clean copy arrives first. The two are lined up by matching their sound: see diagram 6.
 
 **Why it plays silence:** when no program is playing, the mixer stops and the copy stops with it. Then the count of frames would fall behind the clock. A stream of silence [keeps it running](results/phase-1-silent-stream.md) and adds nothing to the sound.
 

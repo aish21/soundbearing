@@ -12,8 +12,12 @@
 1. **Three ways of hearing one program all deliver a complete stream:** proc-tap, cspa, and asking Windows directly. They differ in what they report when something goes wrong, and in how much of the code is ours to read.
 2. **The game-only stream does not run a fixed time behind the whole PC.** It ran 33 to 42 ms behind with Windows Sonic off and 3 to 13 ms *ahead* with it on. Each listener also gets its own delay, anywhere in a range of about 10 ms, when it starts.
 3. **Windows' timestamps cannot line the two streams up.** Matching the sound of one stream against the other can: it was exact in 10 starts out of 10.
-4. **Windows Sonic adds 50 ms to the whole-PC stream,** and Windows will say whether it is switched on.
+4. **Windows Sonic adds 40 to 50 ms to the whole-PC stream,** and Windows will say whether it is switched on.
 5. **A reader that is held up loses sound cleanly, as long as it is not holding a packet at the time.** The loss check already built then finds it exactly.
+
+## Correction, 2 January 2027
+
+**The "Delay ms" columns on this page are up to 10 ms too high for the game-only ways.** They were counted from the wrong moment: see [failure 0003](../failures/0003-delay-counted-from-the-wrong-moment.md). The "Behind the whole PC" columns were measured another way and stand. Measured again with the fault fixed, the game-only stream's delay is [about 50 to 58 ms](phase-1-capture-latency.md), not 58 to 68. The 50 ms that Windows Sonic adds is one of these figures too, and is nearer 43 ms judged by how far apart the streams ran.
 
 ## The test
 
@@ -27,7 +31,7 @@ In the first 10 starts, every way delivered 5.95 to 6.00 seconds of frames, with
 
 ## How far behind is it?
 
-Delay is from the moment the helper hands a sound to Windows until Python has it. One figure for each of the five starts.
+Delay is from the moment the helper hands a sound to Windows until Python has it. One figure for each of the five starts. The delays of the game-only ways are too high by the same amount in every row of a table, about 8 ms in the first: see the correction above.
 
 **Windows Sonic off:**
 
@@ -61,7 +65,7 @@ It delivered 5.99 seconds of frames in each start, with nothing lost or repeated
 
 - **The whole-PC stream is steady:** the same delay to within 0.2 ms in every start.
 - **The game-only stream is not.** In one start, three listeners on the same program were up to 8 ms apart. So the delay is set for each listener when it starts, and the library makes no difference to it.
-- **Windows Sonic delays the whole-PC stream by 50 ms** and leaves the game-only stream alone. This is the delay that the [Phase 0 test](phase-0-virtual-surround.md) did not measure. It means the game-only stream can arrive first.
+- **Windows Sonic delays the whole-PC stream by 50 ms** (nearer 43 ms: see the correction above) and leaves the game-only stream alone. This is the delay that the [Phase 0 test](phase-0-virtual-surround.md) did not measure. It means the game-only stream can arrive first.
 
 ## Can Windows' timestamps line the streams up?
 

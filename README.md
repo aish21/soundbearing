@@ -43,7 +43,7 @@ The full design is in [docs/design.md](docs/design.md), with more diagrams in [d
 | Question | Answer |
 |---|---|
 | Can a game's own sounds be used to build training data? | Yes: 5,929 uncompressed effects in Skyrim's archive, and every sampled file decoded. [Details](docs/results/phase-0-sound-extraction.md) |
-| Can the PC's audio be captured fast enough? | Yes: about 18 ms, with nothing lost in a minute. Capturing one program alone takes 50 to 65 ms. [Details](docs/results/phase-0-capture.md) |
+| Can the PC's audio be captured fast enough? | Yes: about 20 ms through the finished pipeline, with nothing lost in a minute. Capturing one program alone takes 50 to 58 ms. [Details](docs/results/phase-1-capture-latency.md) |
 | Can an audio model run on the CPU alone? | Yes: with Skyrim running, 38 ms or less per one-second window for every model tested, at the 95th percentile. [Details](docs/results/phase-0-skyrim-session.md) |
 | Does the game's audio reveal direction? | Left and right, very clearly. On a stereo output, ahead and behind are identical. [Details](docs/results/phase-0-skyrim-session.md) |
 | Can an overlay sit on top of the game? | Yes: visible, click-through, and the game keeps focus. [Details](docs/results/phase-0-skyrim-session.md) |

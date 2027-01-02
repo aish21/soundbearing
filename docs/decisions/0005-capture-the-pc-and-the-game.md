@@ -8,7 +8,7 @@
 Windows offers two ways to listen ([measured](../results/phase-0-capture.md)):
 
 - **Whole PC:** about 18 ms late, but includes every program, such as voice chat.
-- **One program:** nothing else gets in, but about 50 to 65 ms late.
+- **One program:** nothing else gets in, but about 50 to 65 ms late. ([Measured again later](../results/phase-1-capture-latency.md): 50 to 58 ms.)
 
 The direction indicator has a target of 50 ms from sound to screen. The label has 300 ms.
 
