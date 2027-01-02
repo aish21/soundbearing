@@ -44,6 +44,14 @@ class Capture:
         self._least_late = math.inf  # in the current window
         self._window_started = 0.0
 
+    @property
+    def frame_zero(self) -> float | None:
+        """When frame 0 arrived, or would have had nothing held it up. None before any sound.
+
+        Frame n arrived n / rate seconds later, so this places the stream on the arrival clock.
+        """
+        return self._on_time
+
     def on_block(self, data: bytes, arrived: float) -> None:
         """Store one block. `arrived` is in seconds, on any clock that never jumps."""
         self._ring.write(data)

@@ -56,6 +56,13 @@ The whole PC and the game now arrive on two threads, and go through one [pipelin
 
 The tests cover the same ground: one, marked `local`, runs both sources with a real loss and replays the recording. Eleven bugs were planted in a copy of the recording and pipeline code, one at a time, and the tests caught all eleven, including the removal of the lock.
 
+## With the streams lined up
+
+- **Date:** 2 January 2027
+- **Commit:** `3859478`
+
+The pipeline now [lines the two streams up](phase-1-lining-up.md) as it goes, and says so in events. Both replays gave identical sound and events again, in two runs, and the events include the four times the streams were lined up in each. The table is on that page.
+
 ## Method
 
 ```powershell
@@ -70,6 +77,6 @@ For one stream, the tests cover the same ground. One, marked `local`, records 3 
 
 ## Limitations
 
-- **Capture, for both streams, is the only stage so far.** The result must be shown again as each stage is added. A stage that decides anything by the clock, or reads the ring at its own pace from its own thread, would not replay identically.
+- **Capture and lining up are the only stages so far.** The result must be shown again as each stage is added. A stage that decides anything by the clock, or reads the ring at its own pace from its own thread, would not replay identically.
 - **30 seconds, without Skyrim.**
 - **A replay is not paced.** It arrives as fast as the disk allows, which suits tests. Nothing yet replays in real time.

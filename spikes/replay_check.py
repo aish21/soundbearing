@@ -97,6 +97,9 @@ def main() -> None:
             print(f"Live, {name}: {original['frames'][stream] / 48_000:.2f} s of sound, "
                   f"gaps of {gaps} ms. From arrival to handled, per block, us: "
                   "median {:.0f}, p99 {:.0f}, max {:.0f}".format(*took))  # fmt: skip
+        found = [(round(frame / 48_000, 2), data["offset"])
+                 for kind, frame, data in original["events"] if kind == "lined_up"]  # fmt: skip
+        print(f"Lined up {len(found)} times, at (seconds of the game's sound, offset): {found}")
         print(f"Recording: {session.stat().st_size / 1e6:.1f} MB")
         for attempt in (1, 2):
             again = run(folder / f"replay{attempt}.jsonl", replayed(session))
