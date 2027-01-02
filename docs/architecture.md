@@ -29,7 +29,7 @@ flowchart LR
 
 **What to notice:** the fast copy contains *all* programs, including voice chat. The clean copy contains only the game, but arrives too late for the 50 ms target. Both were [measured](results/phase-0-capture.md). SoundBearing will use both: the fast one for the direction, the clean one for the name ([decision 0005](decisions/0005-capture-the-pc-and-the-game.md)).
 
-**The gap between the two is not fixed.** Each listener gets a delay of its own when it starts, and virtual surround such as Windows Sonic [adds 50 ms to the fast copy alone](results/phase-1-game-stream.md), so that the clean copy arrives first. The two will be lined up by matching their sound ([decision 0012](decisions/0012-game-only-stream.md)).
+**The gap between the two is not fixed.** Each listener gets a delay of its own when it starts, and virtual surround such as Windows Sonic [adds 50 ms to the fast copy alone](results/phase-1-game-stream.md), so that the clean copy arrives first. The two are lined up by matching their sound: see diagram 6.
 
 **Why it plays silence:** when no program is playing, the mixer stops and the copy stops with it. Then the count of frames would fall behind the clock. A stream of silence [keeps it running](results/phase-1-silent-stream.md) and adds nothing to the sound.
 
@@ -39,6 +39,9 @@ flowchart LR
 flowchart LR
     C1[Capture: whole PC] --> R1[(Ring buffer)]
     C2[Capture: game only] --> R2[(Ring buffer)]
+    R1 --> A[Line the two up]
+    R2 --> A
+    A -. "how far apart" .-> F
     R1 --> N{Onset?}
     N --> D[Direction]
     N -- "what to look for" --> F[Audio features]
@@ -51,13 +54,13 @@ flowchart LR
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
     classDef planned fill:#d9d9d9,stroke:#666,color:#000
-    class C1,C2,R1,R2,K,D,V,L done
+    class C1,C2,R1,R2,A,K,D,V,L done
     class N,F,U planned
 ```
 
-**What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured. So far only capture does: see diagram 6.
+**What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured. So far capture and lining up do: see diagram 7.
 
-**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 8.
+**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 9.
 
 ## 3. Inside the ring buffer
 
@@ -132,17 +135,40 @@ flowchart LR
 
 Windows sends zeros while the game is quiet, so this stream needs no silence played for it. The code is in [game_source.py](../src/soundbearing/game_source.py).
 
-## 6. How an event is recorded
+## 6. How the two streams are lined up
+
+The same sound has one frame number in the whole-PC stream and another in the game-only stream, and the difference is new on every start. It is found by matching the sound ([decision 0012](decisions/0012-game-only-stream.md)).
+
+```mermaid
+flowchart LR
+    P["Take one second of the game-only stream"] --> S["Slide it along the whole-PC stream, 100 ms either side of where the arrival times suggest"]
+    S --> Q{"Does one place score at least 0.1, and twice as much as any other?"}
+    Q -- yes --> Y["Lined up: the offset is known to the frame"]
+    Q -- "no: silence, or sound that repeats" --> K[Keep the last answer]
+    K -- "1 second later" --> P
+    Y -- "10 seconds later, as a check" --> P
+    G([Sound is lost from either stream]) --> D["In doubt: use only sound from after the loss"]
+    D --> P
+
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
+    class P,S,Q,Y,K,G,D done
+```
+
+**What to notice:** the answer is only trusted when nowhere else comes close. A steady note fits equally well one wavelength along, so it is refused, and the last answer is kept. What is matched is the *change* from each sample to the next. Most sound is mostly bass, which changes slowly and fits nearly as well a little to either side; the changes leave that out, and the right place stands out sharply.
+
+On live sound this was [exact to the frame in 12 matches out of 12](results/phase-1-lining-up.md), 1.13 seconds after the game's first sound. After the whole PC lost sound, the streams came back 2 ms further apart, because capture reports a loss to the nearest block: that is why the match is made again. The check every 10 seconds is there for a loss too small for capture to notice. One match costs about 3 ms, and capture waits for it, so the slow first one is made before any sound arrives. The code is in [line_up.py](../src/soundbearing/line_up.py).
+
+## 7. How an event is recorded
 
 An event is one line of text in a file ([decision 0010](decisions/0010-event-log.md)):
 
 ```json
-{"kind": "gap", "frame": 96000, "clock": 12.5, "data": {"frames": 1440}}
+{"kind": "gap", "frame": 96000, "clock": 12.5, "data": {"stream": "pc", "frames": 1440}}
 ```
 
 ```mermaid
 flowchart LR
-    S["A stage: capture today, onset and label later"] -- "makes one line of text" --> Q[(Queue)]
+    S["A stage: capture and lining up today, onset and label later"] -- "makes one line of text" --> Q[(Queue)]
     Q --> W[Writer thread]
     W --> F[("File: one event to a line")]
     F --> T["Latency: clock, minus when that frame arrived"]
@@ -156,7 +182,7 @@ flowchart LR
 
 **What to notice:** an event carries two times. `frame` says where in the sound it happened, and is the same when a recording is replayed. `clock` says when the tool knew, and is different on every run. The stage only puts a line in a queue, which [takes about 2.4 microseconds](results/phase-1-event-log.md); waiting for the disk is another thread's job. The code is in [events.py](../src/soundbearing/events.py).
 
-## 7. Live or replayed
+## 8. Live or replayed
 
 A recording holds every block exactly as it arrived, with its arrival time and the stream it came from ([decision 0011](decisions/0011-recording-and-replay.md)).
 
@@ -171,16 +197,19 @@ flowchart LR
     B --> C2["Capture, game only: the same"]
     C1 --> R1[(Ring buffer)]
     C2 --> R2[(Ring buffer)]
+    R1 --> M["Line the two up"]
+    R2 --> M
     C1 -. events .-> L[(Event log)]
     C2 -. events .-> L
+    M -. events .-> L
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
-    class W,G,B,F,C1,C2,R1,R2,L,S done
+    class W,G,B,F,C1,C2,R1,R2,M,L,S done
 ```
 
-**What to notice:** everything to the right of the middle box is the same code in both cases, and cannot tell which it is listening to. Live, the two sources run on two threads, and a replay has only one. So the middle box lets one block through at a time, and writes it to the recording before it is handled: the order in the file is then the order things happened in. A live session of 30 seconds with both streams, and sound really lost three times, [replayed with identical sound and events](results/phase-1-replay.md), in about 0.06 seconds. This is what lets every later stage be tested on real sessions after each change. The code is in [pipeline.py](../src/soundbearing/pipeline.py) and [recording.py](../src/soundbearing/recording.py).
+**What to notice:** everything to the right of the middle box is the same code in both cases, and cannot tell which it is listening to. Live, the two sources run on two threads, and a replay has only one. So the middle box lets one block through at a time, and writes it to the recording before it is handled: the order in the file is then the order things happened in. Lining the streams up reads both rings, so it is done in a block's turn too. A live session of 30 seconds with both streams, and sound really lost three times, [replayed with identical sound and events](results/phase-1-replay.md), in under 0.1 seconds. This is what lets every later stage be tested on real sessions after each change. The code is in [pipeline.py](../src/soundbearing/pipeline.py) and [recording.py](../src/soundbearing/recording.py).
 
-## 8. What two channels reveal
+## 9. What two channels reveal
 
 Skyrim places a sound by turning the left and right channels up or down ([measured](results/phase-0-skyrim-session.md)). Each box is what reaches the tool.
 
@@ -202,7 +231,7 @@ flowchart LR
 
 **What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool. Virtual surround [recovers part of it](results/phase-0-virtual-surround.md), at a price.
 
-## 9. One sound, over time
+## 10. One sound, over time
 
 ```mermaid
 sequenceDiagram
@@ -222,7 +251,7 @@ sequenceDiagram
 
 **What to notice:** most of the 300 ms is spent *waiting for sound to happen*, not computing. A faster model cannot remove that wait.
 
-## 10. How the classifier is made
+## 11. How the classifier is made
 
 This runs once, on the developer's machine. Only the last box is shipped.
 

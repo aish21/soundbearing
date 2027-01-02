@@ -30,7 +30,8 @@ Kinds so far:
 | Kind | `frame` | `data` |
 |---|---|---|
 | `header` | 0 | Format version, sample rate, block length, channels, and the date and time |
-| `gap` | First frame of the silence that replaced lost sound | `frames`: how much was lost |
+| `gap` | First frame of the silence that replaced lost sound | `frames`: how much was lost. `stream`: `pc` or `game` |
+| `lined_up` | The game-only stream's frame where the matched piece ended ([decision 0012](0012-game-only-stream.md)) | `offset`: add it to a game-only frame number for the whole PC's frame number of the same sound. `score` and `next_best`: how well that place fits, and the best of any other. `stream`: `game` |
 
 ## Question 2: the file format
 

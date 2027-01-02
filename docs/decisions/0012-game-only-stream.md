@@ -43,6 +43,27 @@ One new dependency: comtypes, under the MIT licence, which lets Python call this
 - **It is repeated** at a fixed count of frames, and after any gap in either stream.
 - **Before the first match** the tool uses a typical figure and marks the streams as not yet lined up. Nothing is withdrawn on the strength of the game-only stream until they are.
 
+## Added on 2 January 2027: how a match is scored, and when
+
+A piece of the game-only stream, one second long, is slid along the whole-PC stream. Every place gets a score from 0 to 1. Three ways of scoring were [compared on made-up sounds](../results/phase-1-lining-up.md).
+
+| Option | For | Against |
+|---|---|---|
+| 1. Match the sound itself | The simplest | Most sound is mostly bass, which fits nearly as well a little to either side. Right answers were refused: 838 accepted of 1,960 |
+| 2. Match the change from each sample to the next | 1,135 accepted, and none more than 8 frames out | Worse when the game is all bass and another program is as loud |
+| 3. The phase transform, which gives every pitch the same weight | The textbook method. 1,127 accepted | 159 answers accepted that were more than 1 ms out, and up to 198 ms. Pitches with no sound in them decide the answer |
+
+**Choice: option 2.**
+
+- **An answer is trusted if it scores at least 0.1, and at least twice the best score anywhere more than 1 ms away.** The second part does nearly all the work. The first is a margin: in 3,640 trials it stopped no wrong answer and refused 435 right ones.
+- **No answer is given for a silent piece, or when the whole PC is silent under any place** the piece is tried at. Too few places are then left to show that one is better than the rest.
+- **Where to look:** 100 ms either side of the place the arrival times suggest, less the 37 ms by which the game-only stream usually runs behind. That rough answer is also the offset until the first match, and it was within 6 ms of the truth in every live start.
+- **When:** every second until the streams are lined up, then every 10 seconds as a check. After lost sound in either stream the answer is in doubt, and the next match uses only sound from after the loss. The last answer is kept meanwhile. The check every 10 seconds is for a loss of less than half a block, which capture does not notice.
+- **Matching happens in the turn of the block that completes the piece,** under the pipeline's one lock. It is decided by frame numbers and recorded arrival times alone, so a replay lines up identically. It costs about 3 ms, and capture waits for it.
+- **The slow first match is made when the pipeline is created,** before any sound arrives.
+
+On live sound this was exact to the frame in 12 matches out of 12. It also showed why matching again after a loss is needed: capture reports lost sound to the nearest block, so after the whole PC lost 288 ms the streams were 2 ms further apart than before.
+
 ## Consequences
 
 - **A recording must hold both streams,** in the order their blocks arrived, or a replay would not line them up in the same way. The recording format moves to version 2, in which each block says which stream it belongs to, and only one block is handled at a time ([decision 0011](0011-recording-and-replay.md)).
@@ -53,6 +74,9 @@ One new dependency: comtypes, under the MIT licence, which lets Python call this
 - **With virtual surround on, a sound in the centre, side or back channels never reaches the game-only stream.** There it cannot be told apart from a sound made by another program.
 
 ## What would change it
+
+- Real game sound that is refused too often: then lower the least score, which has only cost right answers so far, or match a longer piece.
+- A wait of 3 ms that proves too long for capture: then match on another thread, and apply the answer at a frame number fixed in advance, so that a replay still agrees.
 
 - Real game sound that cannot be matched reliably: then match only at sharp onsets, where sound does not repeat.
 - Hold-ups that are frequent in real play: then a small native reader that Python cannot hold up, which is what cspa has.
