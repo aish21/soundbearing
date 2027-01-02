@@ -46,6 +46,7 @@ Capture accepts a block and the time it arrived, from anywhere. Live sound is on
 - **A false onset is possible at a gap,** since silence appears in the middle of sound. The onset detector must ignore onsets at a recorded gap.
 - **Capture plays silence while it runs,** so that blocks keep coming when nothing is playing ([decision 0008](0008-ring-buffer.md), [measured](../results/phase-1-silent-stream.md)). A gap therefore means lost sound, not a quiet game.
 - **Only a 2-channel, 48 kHz output is accepted so far.** Anything else is refused with a clear message.
+- **The stream is one output's sound.** Which output, and what happens when the game moves to another, is [decision 0013](0013-output-changes.md).
 
 ## What would change it
 

@@ -31,6 +31,8 @@ flowchart LR
 
 **The gap between the two is not fixed.** Each listener gets a delay of its own when it starts, and virtual surround such as Windows Sonic [adds 40 to 50 ms to the fast copy alone](results/phase-1-game-stream.md), so that the clean copy arrives first. The two are lined up by matching their sound: see diagram 6.
 
+**One output at a time.** The mixer in the picture belongs to one output. A game that moves to a headset is mixed there, and the copy from the monitor goes quiet. So the tool follows the game: see diagram 9.
+
 **Why it plays silence:** when no program is playing, the mixer stops and the copy stops with it. Then the count of frames would fall behind the clock. A stream of silence [keeps it running](results/phase-1-silent-stream.md) and adds nothing to the sound.
 
 ## 2. Inside the tool
@@ -60,7 +62,7 @@ flowchart LR
 
 **What to notice:** the path splits after the onset. Direction is quick to compute, and recognition has to wait for more sound, so neither holds up the other. Each stage listens to the stream that suits its time limit. If a sound never turns up in the game-only stream, it came from another program, and its indicator is withdrawn. The ring buffers sit between capture, which must never wait, and everything else, which sometimes will ([decision 0008](decisions/0008-ring-buffer.md)). Every part also writes timestamped events to a log, which is how latency is measured. So far capture and lining up do: see diagram 7.
 
-**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 9.
+**What "direction" can know:** on two channels, left or right, but not ahead or behind. See diagram 10.
 
 ## 3. Inside the ring buffer
 
@@ -210,7 +212,32 @@ flowchart LR
 
 **What to notice:** everything to the right of the middle box is the same code in both cases, and cannot tell which it is listening to. Live, the two sources run on two threads, and a replay has only one. So the middle box lets one block through at a time, and writes it to the recording before it is handled: the order in the file is then the order things happened in. Lining the streams up reads both rings, so it is done in a block's turn too. A live session of 30 seconds with both streams, and sound really lost three times, [replayed with identical sound and events](results/phase-1-replay.md), in under 0.1 seconds. This is what lets every later stage be tested on real sessions after each change. The code is in [pipeline.py](../src/soundbearing/pipeline.py) and [recording.py](../src/soundbearing/recording.py).
 
-## 9. What two channels reveal
+## 9. Which output is listened to
+
+The whole-PC stream is one output's sound. Once a second the tool asks Windows where the game is playing ([decision 0013](decisions/0013-output-changes.md)).
+
+```mermaid
+flowchart LR
+    A["Once a second: ask Windows which outputs the game is playing on"] --> B{"Is one of them the output being listened to?"}
+    B -- yes --> S[Stay]
+    B -- no --> C{"Is it playing anywhere?"}
+    C -- yes --> M["Go there"]
+    C -- "no: paused, or not started" --> D{"Is the output being listened to still plugged in?"}
+    D -- yes --> S
+    D -- no --> F["Go to the Windows default"]
+    M --> G{"2 channels at 48 kHz?"}
+    F --> G
+    G -- yes --> H["Close the capture and open it again on that output"]
+    G -- no --> N["Listen to nothing, and say why"]
+    H -. "no blocks for a tenth of a second" .-> L["Found as lost sound (diagram 4), and the streams are lined up again (diagram 6)"]
+
+    classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
+    class A,B,S,C,M,D,F,G,H,N,L done
+```
+
+**What to notice:** the game decides, and the Windows default does not. Plugging in a headset changes the default, but a game may go on playing where it was, and then the tool must stay too. Nothing new was built for the moment of the move: the blocks that never came are found by the check that was already there. When the game moved, the tool [missed 0.56 and 0.73 seconds of its sound](results/phase-1-device-changes.md#the-tool-as-built) where it used to miss all of it, and the streams were lined up again 2.4 to 2.6 seconds after the move. Asking costs 3.2 ms and 0.15% of one processor core. The game-only stream needs none of this, because Windows delivers a program's sound wherever it is played. The code is in [outputs.py](../src/soundbearing/outputs.py) and [capture.py](../src/soundbearing/capture.py).
+
+## 10. What two channels reveal
 
 Skyrim places a sound by turning the left and right channels up or down ([measured](results/phase-0-skyrim-session.md)). Each box is what reaches the tool.
 
@@ -232,7 +259,7 @@ flowchart LR
 
 **What to notice:** two different situations lead to the same box. Once that has happened, no later step can separate them again, however clever it is. Red marks information that is lost before it reaches the tool. Virtual surround [recovers part of it](results/phase-0-virtual-surround.md), at a price.
 
-## 10. One sound, over time
+## 11. One sound, over time
 
 ```mermaid
 sequenceDiagram
@@ -252,7 +279,7 @@ sequenceDiagram
 
 **What to notice:** most of the 300 ms is spent *waiting for sound to happen*, not computing. A faster model cannot remove that wait.
 
-## 11. How the classifier is made
+## 12. How the classifier is made
 
 This runs once, on the developer's machine. Only the last box is shipped.
 
