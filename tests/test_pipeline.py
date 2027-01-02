@@ -7,6 +7,7 @@ import pytest
 from soundbearing.capture import WholePcSource
 from soundbearing.events import EventLog, read_events
 from soundbearing.game_source import GameSource
+from soundbearing.latency import delays
 from soundbearing.pipeline import Pipeline
 from soundbearing.recording import Recorder, Recording
 
@@ -47,9 +48,19 @@ def test_lost_sound_is_reported_with_the_stream_it_was_lost_from():
         pipeline.on_pc_block(sound(n), n / 100)
         # Three blocks of the game's sound never come, a second in.
         pipeline.on_game_block(sound(1_000 + n), n / 100 + (0.03 if n >= 100 else 0))
-    assert [(kind, data) for kind, _, data in events] == [
+    assert [(kind, data) for kind, _, data in events if kind != "timed"] == [
         ("gap", {"stream": "game", "frames": 3 * BLOCK})
     ]
+
+
+def test_each_stream_says_when_its_own_frame_zero_arrived():
+    events, emit = collecting()
+    pipeline = Pipeline(emit)
+    for n in range(120):
+        pipeline.on_pc_block(sound(n), n / 100)
+        pipeline.on_game_block(sound(1_000 + n), n / 100 + 0.03)
+    timed = {data["stream"]: data["frame_zero"] for kind, _, data in events if kind == "timed"}
+    assert timed == {"pc": pytest.approx(-0.01), "game": pytest.approx(0.02)}
 
 
 def test_blocks_are_handled_in_the_order_they_are_recorded_in(tmp_path, monkeypatch):
@@ -95,7 +106,7 @@ def test_the_streams_are_lined_up_in_a_block_s_turn(monkeypatch):
     pipeline = Pipeline(lambda *event, **data: None)
     in_turn = []
     monkeypatch.setattr(
-        pipeline.line_up, "step", lambda arrived, apart: in_turn.append(pipeline._turn.locked())
+        pipeline.line_up, "step", lambda apart: in_turn.append(pipeline._turn.locked())
     )
     for n in range(3):
         pipeline.on_pc_block(sound(n), n / 100)
@@ -116,7 +127,9 @@ def test_a_replay_of_both_streams_gives_the_same_sound_and_events(tmp_path):
         pipeline = Pipeline(emit, recorder)
         live(pipeline)
     original = state(pipeline, events)
-    assert sorted(data["stream"] for _, _, data in events) == ["game", "pc"]  # or it proves little
+    # Or it proves little: sound was lost from both streams, and both were timed.
+    for told in ("gap", "timed"):
+        assert {data["stream"] for kind, _, data in events if kind == told} == {"game", "pc"}
 
     for _ in range(2):
         events, emit = collecting()
@@ -160,9 +173,16 @@ def test_a_live_session_of_both_streams_replays_identically(tmp_path):
     original = state(pipeline, seen(tmp_path / "live.jsonl"))
     # The streams were lined up, then the game's stream lost sound. Whether they were lined
     # up again before the hiss ended depends on how soon the loss was found.
-    kinds = [(kind, data["stream"]) for kind, _, data in original[0]]
+    every = [(kind, data["stream"]) for kind, _, data in original[0]]
+    assert {("timed", "pc"), ("timed", "game")} <= set(every)
+    kinds = [told for told in every if told[0] != "timed"]
     assert kinds[:2] == [("lined_up", "game"), ("gap", "game")]
     assert kinds[2:] in ([], [("lined_up", "game")])
+    # The log alone says how long after its sound arrived each match was made. A match waits
+    # until the whole PC's stream is 100 ms past the piece, and the game's runs behind it. The
+    # first also waits out the hold-up above, which begins as its piece ends.
+    took = delays(read_events(tmp_path / "live.jsonl"))["lined_up", "game"]
+    assert 0.2 < took[0] < 0.5 and all(0.03 < seconds < 0.2 for seconds in took[1:])
     assert pipeline.pc.written > 2 * RATE and pipeline.game.written > 2 * RATE
     with EventLog(tmp_path / "replay.jsonl") as log:
         again = Pipeline(log.emit)

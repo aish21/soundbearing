@@ -59,7 +59,9 @@ def measure(way: str) -> str:
 
 def package() -> None:
     ring, first, gaps = RingBuffer(), [], []
-    capture = Capture(ring, lambda *event, **details: gaps.append((event, details)))
+    capture = Capture(
+        ring, lambda *event, **details: event[0] == "gap" and gaps.append((event, details))
+    )
 
     def on_block(data: bytes, arrived: float) -> None:
         if not first:

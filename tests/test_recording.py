@@ -137,7 +137,8 @@ def test_a_replay_gives_the_same_sound_and_the_same_events_as_the_live_run(tmp_p
                 on_block(sound(n), arrived)
 
     original = run(live)
-    assert [event[0] for event, _ in original[0]] == ["gap"]  # or the comparison proves little
+    # Or the comparison proves little: sound was lost, and the stream was timed.
+    assert {event[0] for event, _ in original[0]} == {"gap", "timed"}
     assert run(Recording(tmp_path / "a.sbrec").replay) == original
     assert run(Recording(tmp_path / "a.sbrec").replay) == original
 
@@ -192,6 +193,7 @@ def test_a_live_session_replays_with_identical_sound_and_events(tmp_path):
         again = run("replay.jsonl", Recording(tmp_path / "a.sbrec").replay)
     finally:
         (tmp_path / "a.sbrec").unlink(missing_ok=True)  # it holds whatever the PC was playing
-    assert [kind for kind, _, _ in original[0]] == ["gap"]
+    assert sorted({kind for kind, _, _ in original[0]}) == ["gap", "timed"]
+    assert [kind for kind, _, _ in original[0]].count("gap") == 1
     assert original[2] > 2.5 * 48_000
     assert again == original

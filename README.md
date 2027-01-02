@@ -78,7 +78,7 @@ conda run -n soundbearing pytest
 
 | Folder | Contents |
 |---|---|
-| [src/soundbearing/](src/soundbearing/) | The tool. So far: the ring buffer, whole-PC capture, the game-only source, the event log, recording and replay, the pipeline that takes both streams, and lining the two up |
+| [src/soundbearing/](src/soundbearing/) | The tool. So far: the ring buffer, whole-PC capture, the game-only source, the event log, recording and replay, the pipeline that takes both streams, lining the two up, and reading delays from the log |
 | [spikes/](spikes/) | Throwaway feasibility checks, kept as evidence |
 | [docs/](docs/) | Design, roadmap, decisions, results and failures |
 

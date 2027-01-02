@@ -30,7 +30,7 @@ HERE = Path(__file__).parent
 def one_run(work, threads: int = 1, stall_s: float = 0) -> dict:
     """Four seconds of load between quiet spells, so the first and last blocks are prompt."""
     ring, blocks, stop, runs, gaps = RingBuffer(), [], threading.Event(), [0], []
-    capture = Capture(ring, lambda _kind, _frame, _clock, frames: gaps.append(frames))
+    capture = Capture(ring, lambda kind, *_, **data: kind == "gap" and gaps.append(data["frames"]))
 
     def on_block(data: bytes, arrived: float) -> None:
         capture.on_block(data, arrived)

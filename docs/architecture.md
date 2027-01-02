@@ -96,7 +96,7 @@ flowchart LR
     C --> D{"Half a second of blocks seen?"}
     D -- "not yet" --> A
     D -- yes --> E{"Is even the least late block a block or more behind?"}
-    E -- "no: sound was only late" --> F[Follow the slow drift between the two clocks]
+    E -- "no: sound was only late" --> F["Follow the slow drift between the two clocks, and say in the log when frame 0 arrived"]
     E -- "yes: sound was lost" --> G[Put silence in the ring and record the gap]
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
@@ -163,7 +163,8 @@ On a live hiss this was [exact to the frame in 12 matches out of 12](results/pha
 An event is one line of text in a file ([decision 0010](decisions/0010-event-log.md)):
 
 ```json
-{"kind": "gap", "frame": 96000, "clock": 12.5, "data": {"stream": "pc", "frames": 1440}}
+{"kind": "timed", "frame": 24480, "clock": 100.513, "data": {"stream": "pc", "frame_zero": 100.0}}
+{"kind": "gap", "frame": 96000, "clock": 102.013, "data": {"stream": "pc", "frames": 1440}}
 ```
 
 ```mermaid
@@ -175,12 +176,12 @@ flowchart LR
     F --> R["Replay check: everything but clock must match"]
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
-    classDef planned fill:#d9d9d9,stroke:#666,color:#000
-    class S,Q,W,F done
-    class T,R planned
+    class S,Q,W,F,T,R done
 ```
 
 **What to notice:** an event carries two times. `frame` says where in the sound it happened, and is the same when a recording is replayed. `clock` says when the tool knew, and is different on every run. The stage only puts a line in a queue, which [takes about 2.4 microseconds](results/phase-1-event-log.md); waiting for the disk is another thread's job. The code is in [events.py](../src/soundbearing/events.py).
+
+**How latency is read.** Twice a second each stream says when its frame 0 arrived, as a `timed` event. Frame 96,000 is two seconds of sound later, so above it arrived at 100.0 + 2 = 102.0 s. The event about it was sent at 102.013 s: 13 ms after its sound. [latency.py](../src/soundbearing/latency.py) does this for a whole log, and the figures are [good to about half a millisecond](results/phase-1-capture-latency.md#delays-read-from-the-log).
 
 ## 8. Live or replayed
 

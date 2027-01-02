@@ -27,6 +27,11 @@ class Capture:
     Lost sound is replaced by silence and reported as a "gap" event. Its `frame` is the first
     frame of the silence and its `frames` the length. The sound itself was lost up to a
     second earlier.
+
+    Every half second in which nothing was lost, a "timed" event gives `frame_zero`. With it,
+    a log alone shows how long after its sound arrived any event was sent.
+
+    This never reads a clock. Its events carry the arrival time of the block that showed them.
     """
 
     def __init__(
@@ -74,6 +79,7 @@ class Capture:
             self._ring.skip(lost)
         else:
             self._on_time = self._least_late  # the two clocks drift apart slowly: follow them
+            self._emit("timed", self._ring.written, arrived, frame_zero=self._on_time)
         self._least_late = math.inf
 
 

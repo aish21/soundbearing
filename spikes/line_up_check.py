@@ -59,17 +59,17 @@ def one_start(number: int, folder: Path) -> str:
             in_game = pipeline.game.read(frame - TRUTH, TRUTH)
             in_pc = pipeline.pc.read(pipeline.pc.written - TRUTH, TRUTH)
             matches.append((frame, data, in_game, in_pc, rough[0]))
-        else:
+        elif kind == "gap":
             matches.append((frame, data | {"kind": kind}, None, None, None))
 
     pipeline = Pipeline(emit)
     step = pipeline.line_up.step
 
-    def timed_step(arrived: float, apart: float) -> None:
+    def timed_step(apart: float) -> None:
         if not pipeline.line_up.lined_up:
             rough[0] = round(apart * RATE) - BEHIND
         started = time.perf_counter()
-        step(arrived, apart)
+        step(apart)
         costs.append(time.perf_counter() - started)
 
     pipeline.line_up.step = timed_step
