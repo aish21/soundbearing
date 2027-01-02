@@ -13,7 +13,7 @@ Microsoft does not document (pycaw wraps it). Only the defaults for ordinary sou
 media are switched. The one for calls is left alone. Both are put back at the end, whatever
 happens.
 
-Usage: python device_change.py          (faint hiss on two devices, about 1 minute)
+Usage: python device_change.py          (faint hiss on two devices, about 2 minutes)
        python device_change.py devices  (no sound: lists the devices and changes nothing)
        python device_change.py unplug   (faint hiss, 45 s, on the second output: unplug it
                                          after about 10 s, and plug it in again 10 s later)

@@ -1,7 +1,7 @@
 # What a change of output does to the two streams
 
 - **Date:** 2 January 2027
-- **Commit:** `6797da6`
+- **Commit:** `6797da6` for the investigation, and `f6b7c46` for [the tool as built](#the-tool-as-built)
 - **Hardware:** Ryzen 5 7600 (6 cores), 32 GB RAM, Windows 11 build 26300
 - **Outputs:** DELL S2721QS over NVIDIA High Definition Audio, and the headphone socket of a USB microphone. Both 2 channels, 48 kHz. Windows Sonic was off, and no other program was playing.
 - **Question:** a player plugs in a headset, or unplugs one, in the middle of a game. What happens to the [whole-PC stream and the game-only stream](../decisions/0005-capture-the-pc-and-the-game.md), and what must the tool do?
@@ -14,6 +14,7 @@
 4. **Windows says which output a program's sound is on,** and says that something changed within 6 ms.
 5. **Opening the whole-PC capture again on the right output takes 67 to 174 ms.** Everything already built then carries on: the lost sound is reported as a gap, and the streams are lined up again about 2 seconds later.
 6. **An output that is unplugged behaves the same way,** and nothing raised an error.
+7. **The tool now listens where the game is playing** ([decision 0013](../decisions/0013-output-changes.md)). It missed 0.56 and 0.73 seconds of the game's sound when the game moved, where it used to miss all of it, and the streams were lined up again 2.4 to 2.6 seconds after the move.
 
 ## The test
 
@@ -99,22 +100,69 @@ In case 2, a match was made 0.7 seconds after the game moved back, and before th
 
 So the answer kept while in doubt can be wrong by the length of a loss, where the [decision](../decisions/0012-game-only-stream.md) expected it to be nearly right. A later stage must treat it as doubtful, which is what the flag says.
 
+## The tool as built
+
+The whole-PC source was then given the game's process id. Once a second it asks Windows where the game is playing, and opens its capture again there ([decision 0013](../decisions/0013-output-changes.md)). The same test, with two more cases:
+
+| Case | The helper | Whole-PC stream, in blocks of 10 ms | Where the tool listened |
+|---|---|---|---|
+| 4 | Stays | 1,277 of the game's sound | The monitor throughout |
+| 5 | Moves | 429 of sound, **73 of silence**, 345 of sound, 1 of neither, **56 of silence**, 359 of sound | The monitor, the headphones, the monitor |
+
+| Case 5 | First change | Second change |
+|---|---|---|
+| The game's sound missed by the whole-PC stream | 0.73 s | 0.56 s |
+| Reported as lost from the whole PC | 80 ms | 110 ms |
+| Reported as lost from the game alone | 40 ms | 30 ms |
+| From the change to the streams lined up again | 2.6 s | 2.4 s |
+
+- **In case 4 the tool did not move,** though the default changed twice. Nothing was lost, and the streams stayed lined up.
+- **In case 5 the silence is the wait for the next question,** and is not reported: blocks of silence still arrive on time from the old output. The gap that is reported is the tenth of a second in which the capture is opened again.
+- **The 2.4 to 2.6 seconds** are up to a second to find out, up to a second for the missing blocks to be noticed, and a second of sound to match.
+
+Unplugged by hand, with the headphones as the default from the start:
+
+| | Unplugged at 12.8 s | Plugged in at 29.3 s |
+|---|---|---|
+| Whole-PC stream | Blocks stopped, for 362 ms at the longest | 83 blocks of silence, then a break |
+| Reported as lost from the whole PC | 350 ms | 100 ms |
+| Reported as lost from the game alone | 10 and 20 ms | 40 ms |
+| From the change to the streams lined up again | 2.2 s | 2.7 s |
+| Where the tool listened afterwards | The monitor | The headphones |
+
+- **With its output unplugged, blocks stop and no error is raised.** So an unplugged output shows as lost sound, and a game that moved shows as silence.
+- **No error was raised** by either source in any of these runs.
+
+What the question costs, with two outputs switched on, in three runs of 500:
+
+| | Median | 99th percentile | Worst |
+|---|---|---|---|
+| Asking where the game is playing | 3.2 to 3.3 ms | 4.0 to 4.8 ms | 22.5 ms |
+| Processor time for each | 1.4 to 1.6 ms | | |
+| The name of an output, needed once for each move | 14.0 to 15.3 ms | | 18.1 ms |
+
+Asked once a second, that is 0.15% of one processor core. It is quicker than the 180 to 330 ms above because only the outputs that are switched on are asked about.
+
+The tests cover the rule and the moves with stand-ins for Windows, and two, marked `local`, ask Windows itself and follow a helper from one output to another. Twenty-two bugs were planted in a copy of the code, one at a time, and the tests caught all twenty-two.
+
 ## Method
 
 ```powershell
 $py = "$env:USERPROFILE\anaconda3\envs\soundbearing-spikes\python.exe"
 & $py spikes/device_change.py devices   # no sound: lists the outputs and changes nothing
-& $py spikes/device_change.py           # the three cases: a faint hiss on two outputs, 1 minute
+& $py spikes/device_change.py           # the five cases: a faint hiss on two outputs, 2 minutes
 & $py spikes/device_change.py unplug    # a faint hiss for 45 s: pull the second output's plug
+& $py spikes/device_change.py cost      # no sound: what one question to Windows costs
 ```
+
+At `6797da6` the script had the first three cases, and `unplug` ran the prototype. Cases 4 and 5, and `unplug` with the tool as built, were run on the code as it was committed in `645ec46`.
 
 The script switches only the defaults for ordinary sound and for media, and puts all three defaults back at the end. It needs a second output that is plugged in.
 
 ## Limitations
 
 - **The helper is not a game.** It moves by closing its output and opening the new default. A game that Windows moves may lose less, or more. Skyrim was not run: that it stays on its first output is reported by players, and was not checked here.
-- **Both outputs have 2 channels at 48 kHz.** The whole-PC capture refuses any other output. What should happen then is not decided.
-- **The tool as built was not tried with its output unplugged.** Only the prototype was, which opens its capture again at once. So whether blocks stop, or an error is raised, is not known.
-- **No output at all** was not tried.
+- **Both outputs have 2 channels at 48 kHz.** Moving to any other output, and having no output at all, were tried only in tests that stand in for Windows.
+- **Cases 4 and 5 were run once,** and the tool as built was unplugged once.
 - **Other programs were silent.** With another program playing on the old output, the whole-PC stream would not be silent in case 2. It would hold the wrong sound.
 - **One PC, two outputs, a few changes of each kind.**
