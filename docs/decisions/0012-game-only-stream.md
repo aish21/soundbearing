@@ -45,7 +45,7 @@ One new dependency: comtypes, under the MIT licence, which lets Python call this
 
 ## Consequences
 
-- **A recording must hold both streams,** in the order their blocks arrived, or a replay would not line them up in the same way. The recording format moves to version 2, in which each block says which stream it belongs to ([decision 0011](0011-recording-and-replay.md)).
+- **A recording must hold both streams,** in the order their blocks arrived, or a replay would not line them up in the same way. The recording format moves to version 2, in which each block says which stream it belongs to, and only one block is handled at a time ([decision 0011](0011-recording-and-replay.md)).
 - **A fresh stream has a start-up delay of its own,** so the two streams are lined up again after any gap.
 - **The game-only stream needs no silent stream.** Windows sends it zeros whenever the game is quiet, and before its first sound.
 - **Its delay is 58 to 68 ms,** against 18 ms for the whole PC. The ring holds 2 seconds ([decision 0008](0008-ring-buffer.md)), so a label can wait for it.
