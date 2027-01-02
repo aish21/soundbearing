@@ -8,6 +8,7 @@ Usage: python game_stream.py          (faint hiss, about 1 min: five starts, eve
        python game_stream.py alone    (faint hiss, about 40 s: each way alone, with its CPU time)
        python game_stream.py life     (faint hiss, about 20 s: a game that starts late and exits)
        python game_stream.py stall    (faint hiss, about 15 s: each listener is held up once)
+       python game_stream.py holds    (faint hiss, about 15 s: where a hold-up lands, and how long)
        python game_stream.py surround (faint hiss, about 30 s: needs Windows Sonic switched on)
 """
 
@@ -36,6 +37,7 @@ from pycaw.api.audioclient import IAudioClient  # noqa: E402
 from pycaw.pycaw import AudioUtilities  # noqa: E402
 
 from soundbearing.capture import Capture, WholePcSource  # noqa: E402
+from soundbearing.game_source import GameSource  # noqa: E402
 from soundbearing.ring_buffer import RingBuffer  # noqa: E402
 
 RATE, BLOCK = 48_000, 480
@@ -105,6 +107,11 @@ def whole_pc(_pid: int, until: float, heard: Heard) -> None:
         until_then(until)
 
 
+def game_only(pid: int, until: float, heard: Heard) -> None:
+    with GameSource(pid, heard.take):
+        until_then(until)
+
+
 def with_proctap(pid: int, until: float, heard: Heard) -> None:
     with proctap.ProcessAudioCapture(pid, on_data=lambda d, _n: heard.take(d, time.perf_counter())):
         until_then(until)
@@ -153,8 +160,13 @@ def pc_client(_pid: int):
     return client.QueryInterface(IAudioClient)
 
 
-def with_windows(make_client: Callable, events: bool = True, buffer_s: float = 0.2) -> Way:
-    """Ask Windows directly, keeping what it says about each packet."""
+def with_windows(make_client: Callable, events: bool = True, buffer_s: float = 0.2,
+                 holds: tuple[tuple[float, float], ...] = (), inside: bool = False) -> Way:
+    """Ask Windows directly, keeping what it says about each packet.
+
+    `holds` are (seconds into the run, seconds to hold the reader up). With `inside` they land
+    while a packet is still checked out from Windows; otherwise between packets.
+    """
 
     def capture(pid: int, until: float, heard: Heard) -> None:
         comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
@@ -169,6 +181,7 @@ def with_windows(make_client: Callable, events: bool = True, buffer_s: float = 0
         data, frames, flags = ctypes.c_void_p(), ctypes.c_uint32(), ctypes.c_uint32()
         waiting, place, moment = ctypes.c_uint32(), ctypes.c_uint64(), ctypes.c_uint64()
         client.Start()
+        began, todo = time.perf_counter(), list(holds)
         while time.perf_counter() < until:
             if events:
                 ctypes.windll.kernel32.WaitForSingleObject(ready, 100)
@@ -182,10 +195,15 @@ def with_windows(make_client: Callable, events: bool = True, buffer_s: float = 0
                                  ctypes.byref(place), ctypes.byref(moment))  # fmt: skip
                 size = frames.value * 8
                 quiet = flags.value & 2  # Windows says: treat this packet as silence
-                heard.take(bytes(size) if quiet else ctypes.string_at(data.value, size),
-                           time.perf_counter())  # fmt: skip
+                sound = bytes(size) if quiet else ctypes.string_at(data.value, size)
+                arrived = time.perf_counter()
+                if inside and todo and arrived - began >= todo[0][0]:
+                    time.sleep(todo.pop(0)[1])
+                source.ReleaseBuffer(frames.value)  # hand the packet back before anything else
                 heard.stamps.append((flags.value, place.value, moment.value))
-                source.ReleaseBuffer(frames.value)
+                heard.take(sound, arrived)
+            if not inside and todo and time.perf_counter() - began >= todo[0][0]:
+                time.sleep(todo.pop(0)[1])
         client.Stop()
 
     return capture
@@ -195,6 +213,7 @@ PROGRAM_WAYS: dict[str, Way] = {
     "proc-tap": with_proctap,
     "cspa": with_cspa,
     "Windows directly": with_windows(program_client),
+    "game only (as built)": game_only,
 }
 WAYS: dict[str, Way] = {
     "whole PC (as built)": whole_pc,
@@ -441,6 +460,51 @@ def stall() -> None:
               f"| {moved:.0f} | {'; '.join(said) or 'nothing'} | {found} |")
 
 
+def timeline(heard: Heard, played: np.ndarray) -> str:
+    """The stream as runs of packets: silence, or sound and how far it has moved since the start."""
+    recording, runs, at = left(heard), [], None
+    for n in range(len(recording) // BLOCK):
+        piece = recording[n * BLOCK : (n + 1) * BLOCK]
+        kind: object = "silence"
+        if piece.any():
+            if at is None:
+                at = find(recording[n * BLOCK : n * BLOCK + CHECK], played)[0] - n * BLOCK
+            low = max(0, at + n * BLOCK - 2 * RATE)  # look two seconds either way
+            found, alike = find(piece, played[low : at + (n + 1) * BLOCK + 2 * RATE])
+            kind = low + found - n * BLOCK if alike > 0.5 else "matches nothing"
+            at = kind if alike > 0.5 else at
+        if runs and runs[-1][0] == kind:
+            runs[-1][1] += 1
+        else:
+            runs.append([kind, 1])
+    first = next(kind for kind, _ in runs if not isinstance(kind, str))
+    words = []
+    for kind, count in runs:
+        if isinstance(kind, str):
+            words.append(f"{count} of {kind}")
+            continue
+        moved = round((kind - first) / RATE * 1000)
+        state = f", {moved} ms missing" if moved > 0 else f", {-moved} ms late" if moved else ""
+        words.append(f"{count} of sound{state}")
+    return "; ".join(words)
+
+
+def holds() -> None:
+    """Hold the reader up between packets, or while one is checked out. What does Windows do?"""
+    three = ((1.5, 0.3), (3, 0.3), (4.5, 0.3))
+    cases = {f"between packets, {ms} ms": (((2, ms / 1000),), False) for ms in (20, 35, 50, 300)}
+    cases["between packets, 300 ms three times"] = (three, False)
+    cases |= {f"packet checked out, {ms} ms": (((2, ms / 1000),), True) for ms in (50, 150, 300)}
+    cases["packet checked out, 300 ms three times"] = (three, True)
+    ways = {name: with_windows(program_client, holds=held, inside=inside)
+            for name, (held, inside) in cases.items()}  # fmt: skip
+    heard, played, _ = session(ways, 6.5)
+    print("| Hold-up | Packets in 6.5 s | The stream, in packets of 10 ms |")
+    print("|---|---|---|")
+    for name, one in heard.items():
+        print(f"| {name} | {len(one.sound)} | {timeline(one, played)} |")
+
+
 def gaps_found(heard: Heard) -> list[int]:
     """Give the blocks and their arrival times to the capture code already built."""
     gaps: list[int] = []
@@ -539,5 +603,5 @@ if __name__ == "__main__":
     print("Virtual surround:", spatial_sound())
     playing = [s.Process.name() for s in AudioUtilities.GetAllSessions() if s.Process and s.State]
     print("Other programs playing:", playing or "none")
-    modes = {"alone": alone, "life": life, "stall": stall, "surround": surround}
+    modes = {"alone": alone, "life": life, "stall": stall, "holds": holds, "surround": surround}
     modes.get("".join(sys.argv[1:2]), starts)()
