@@ -292,7 +292,10 @@ def describe(heard: Heard, played: np.ndarray, times: np.ndarray) -> dict:
     recording, count = left(heard), ends(heard)
     start, jumps = place_in(recording, played)
     oldest = start + count - [len(sound) // 8 for sound in heard.sound]
-    latency = (np.array(heard.arrivals) - times[oldest // BLOCK]) * 1000
+    # A sample part of the way into a block the helper handed over is not due to be played
+    # until its turn comes. Counting from the hand-over alone charged it up to 10 ms too much.
+    due = times[oldest // BLOCK] + (oldest % BLOCK) / RATE
+    latency = (np.array(heard.arrivals) - due) * 1000
     between = np.diff(heard.arrivals) * 1000
     clock = heard.arrivals[-1] - heard.arrivals[0] + len(heard.sound[0]) // 8 / RATE
     sizes = sorted({len(sound) // 8 for sound in heard.sound})

@@ -140,10 +140,13 @@ def analyse(blocks: Blocks, played: np.ndarray, times: np.ndarray, other: np.nda
         offsets.append(low + find(recording[i : i + CHECK, 0], piece)[0] - i)
     # Latency of the first sample in each block: the one that waited longest.
     # Wrong if any sound was lost, because it counts samples from a single matching point.
+    # A sample part of the way into a block the helper handed over is not due to be played
+    # until its turn comes. Counting from the hand-over alone charged it up to 10 ms too much.
     position, latency = 0, []
     for arrival, samples in blocks:
-        written = times[(start + position) // BLOCK]
-        latency.append((arrival - written) * 1000)
+        oldest = start + position
+        due = times[oldest // BLOCK] + (oldest % BLOCK) / RATE
+        latency.append((arrival - due) * 1000)
         position += len(samples)
     piece = recording[middle : middle + RATE]
     left, right = (played[start + middle : start + middle + RATE, c] for c in (0, 1))

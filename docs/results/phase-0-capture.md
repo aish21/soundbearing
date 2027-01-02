@@ -13,6 +13,10 @@ Yes to both parts, but not both at full speed.
 - **Whole PC:** captured at 48 kHz in 10 ms blocks, about 18 ms after the sound is played, with nothing lost in 60 seconds.
 - **One program only:** works, with the other program almost completely absent, but takes about **50 to 65 ms**, depending on the run. That alone uses up the 50 ms target for the direction indicator.
 
+## Correction, 2 January 2027
+
+**The figures for one program alone are about 12 ms too high.** They were counted from the wrong moment: see [failure 0003](../failures/0003-delay-counted-from-the-wrong-moment.md). Run again with the fault fixed, the two ways of hearing one program gave medians of 51.4 and 53.7 ms, where 64.4 and 65.5 are shown below. The whole PC's figures were 17.4 to 18.5 ms again. The answer stands: one program alone still uses up the 50 ms target. The [pipeline as built](phase-1-capture-latency.md) has been measured since.
+
 ## Measurements
 
 10 seconds per method. Latency runs from handing a sound to Windows until Python has it, so it includes Windows' own playback queue. It is measured on the oldest sample in each block.

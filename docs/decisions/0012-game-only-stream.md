@@ -69,7 +69,7 @@ On a live hiss this was exact to the frame in 12 matches out of 12. On seven and
 - **A recording must hold both streams,** in the order their blocks arrived, or a replay would not line them up in the same way. The recording format moves to version 2, in which each block says which stream it belongs to, and only one block is handled at a time ([decision 0011](0011-recording-and-replay.md)).
 - **A fresh stream has a start-up delay of its own,** so the two streams are lined up again after any gap.
 - **The game-only stream needs no silent stream.** Windows sends it zeros whenever the game is quiet, and before its first sound.
-- **Its delay is 58 to 68 ms,** against 18 ms for the whole PC. The ring holds 2 seconds ([decision 0008](0008-ring-buffer.md)), so a label can wait for it.
+- **Its delay is about 50 to 58 ms,** against 18 to 20 ms for the whole PC. (First written as 58 to 68 ms, which was [counted from the wrong moment](../failures/0003-delay-counted-from-the-wrong-moment.md).) The ring holds 2 seconds ([decision 0008](0008-ring-buffer.md)), so a label can wait for it.
 - **Virtual surround can be asked about directly.** Windows says how many moving sounds the output allows: 128 with Windows Sonic on, 0 with it off. The warning in [decision 0005](0005-capture-the-pc-and-the-game.md) uses this and does not need to infer it from the sound.
 - **With virtual surround on, a sound in the centre, side or back channels never reaches the game-only stream.** There it cannot be told apart from a sound made by another program.
 
