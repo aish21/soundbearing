@@ -158,23 +158,27 @@ flowchart LR
 
 ## 7. Live or replayed
 
-A recording holds every block exactly as it arrived, with its arrival time ([decision 0011](decisions/0011-recording-and-replay.md)).
+A recording holds every block exactly as it arrived, with its arrival time and the stream it came from ([decision 0011](decisions/0011-recording-and-replay.md)).
 
 ```mermaid
 flowchart LR
-    W[Whole-PC capture] --> B{{"One block and its arrival time"}}
+    W[Whole-PC source] --> B{{"One block at a time: its stream, its sound, its arrival time"}}
+    G[Game-only source] --> B
     F[(Recording)] -- replay --> B
-    B --> C["Capture: number frames, notice lost sound"]
-    C --> R[(Ring buffer)]
-    C -. events .-> L[(Event log)]
     B -. "live only" .-> S[Recorder]
     S --> F
+    B --> C1["Capture, whole PC: number frames, notice lost sound"]
+    B --> C2["Capture, game only: the same"]
+    C1 --> R1[(Ring buffer)]
+    C2 --> R2[(Ring buffer)]
+    C1 -. events .-> L[(Event log)]
+    C2 -. events .-> L
 
     classDef done fill:#7bc47f,stroke:#2d6a31,color:#000
-    class W,B,F,C,R,L,S done
+    class W,G,B,F,C1,C2,R1,R2,L,S done
 ```
 
-**What to notice:** everything to the right of the middle box is the same code in both cases, and cannot tell which it is listening to. A live session of 30 seconds, with sound really lost three times, [replayed with identical sound and events](results/phase-1-replay.md), in about 0.03 seconds. This is what lets every later stage be tested on real sessions after each change. The code is in [recording.py](../src/soundbearing/recording.py).
+**What to notice:** everything to the right of the middle box is the same code in both cases, and cannot tell which it is listening to. Live, the two sources run on two threads, and a replay has only one. So the middle box lets one block through at a time, and writes it to the recording before it is handled: the order in the file is then the order things happened in. A live session of 30 seconds with both streams, and sound really lost three times, [replayed with identical sound and events](results/phase-1-replay.md), in about 0.06 seconds. This is what lets every later stage be tested on real sessions after each change. The code is in [pipeline.py](../src/soundbearing/pipeline.py) and [recording.py](../src/soundbearing/recording.py).
 
 ## 8. What two channels reveal
 

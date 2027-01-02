@@ -43,9 +43,17 @@ One thing: each calls a function with a block and the time it arrived. That func
 ## Consequences
 
 - **A rule for every later stage: decide by frame number, never by the clock,** and be driven one block at a time in a replay. A stage that reads the ring at its own pace from its own thread would not replay identically. [Measured so far](../results/phase-1-replay.md) with capture alone.
-- **Size: 384 KB for each second, about 1.4 GB an hour,** uncompressed.
+- **Size: 384 KB for each second of each stream, about 1.4 GB an hour,** uncompressed. With the game-only stream as well, twice that.
 - **The writer's queue has no limit.** A stalled disk fills memory at 384 KB a second.
 - **Recordings hold whatever the PC was playing,** game audio included. They stay out of the repository, where `*.sbrec` is ignored, and out of OneDrive.
+
+## Added on 2 January 2027: two streams
+
+The game-only stream ([decision 0012](0012-game-only-stream.md)) arrives on a thread of its own. Three things follow, and the file is now version 2:
+
+- **Each block in the file says which stream it belongs to.**
+- **Blocks of both streams are in one file, in one order.** Two files would each be right and would still lose the order between them, and later stages compare the two streams.
+- **Only one block is handled at a time, and it is written to the recording first.** One lock does this. It is held for about 40 microseconds a block, [as measured](../results/phase-1-replay.md). The other ways were a queue feeding a third thread, which adds a hand-over to every block, and no lock, which lets the order handled differ from the order recorded.
 
 ## What would change it
 
