@@ -103,10 +103,19 @@ def session(played: np.ndarray, offset: int, behind: float = 0.03, pc=None, game
     return sorted(blocks, key=lambda block: block[:2])
 
 
+def collecting(events: list):
+    """Puts what the pipeline notices in `events`, but for the twice-a-second "timed"."""
+
+    def emit(kind: str, frame: int, _clock: float, **data) -> None:
+        if kind != "timed":
+            events.append((kind, frame, data))
+
+    return emit
+
+
 def run(blocks: list, recorder: Recorder | None = None) -> tuple[Pipeline, list]:
     events = []
-    pipeline = Pipeline(lambda kind, frame, _clock, **data: events.append((kind, frame, data)),
-                        recorder)  # fmt: skip
+    pipeline = Pipeline(collecting(events), recorder)
     for arrived, stream, data, _ in blocks:
         (pipeline.on_game_block if stream else pipeline.on_pc_block)(data, arrived)
     return pipeline, events
@@ -129,6 +138,17 @@ def test_the_streams_are_lined_up_to_the_frame(offset, behind):
     in_pc = pipeline.pc.read(frame - PIECE + offset, PIECE)
     assert not in_game.lost and not in_pc.lost
     assert in_game.samples.tobytes() == in_pc.samples.tobytes()
+
+
+def test_a_match_is_timed_when_it_is_known_and_not_when_its_block_arrived():
+    # Matching takes milliseconds. Stamped with the block's arrival, the log would hide them.
+    sent = []
+    pipeline = Pipeline(lambda kind, _frame, clock, **_: kind == "lined_up" and sent.append(clock))
+    before = time.perf_counter()
+    for arrived, stream, data, _ in session(noise(2 * RATE, bass=1), 480):
+        (pipeline.on_game_block if stream else pipeline.on_pc_block)(data, arrived)
+    assert len(sent) == 1 and before < sent[0] < time.perf_counter()
+    assert before > 3  # the arrival times here run from 0 to 2 s, so they cannot pass for it
 
 
 def test_sound_in_one_ear_only_is_enough():
@@ -240,7 +260,7 @@ def test_a_replay_lines_up_in_exactly_the_same_way(tmp_path):
         pipeline, events = run(blocks, recorder)
     assert len(lined_up(events)) == 2  # or it proves little
     again = []
-    replayed = Pipeline(lambda kind, frame, _clock, **data: again.append((kind, frame, data)))
+    replayed = Pipeline(collecting(again))
     Recording(tmp_path / "a.sbrec").replay(replayed.on_pc_block, replayed.on_game_block)
     assert again == events
     assert (replayed.line_up.offset, replayed.line_up.lined_up) == (12_345, True)
@@ -251,7 +271,7 @@ def test_live_streams_are_lined_up_to_the_frame():
     from test_game_source import place, playing
 
     events = []
-    pipeline = Pipeline(lambda kind, frame, _clock, **data: events.append((kind, frame, data)))
+    pipeline = Pipeline(collecting(events))
     with playing(4) as played:
         with WholePcSource(pipeline.on_pc_block), GameSource(os.getpid(), pipeline.on_game_block):
             time.sleep(2.5)

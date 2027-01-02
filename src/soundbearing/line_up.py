@@ -5,6 +5,7 @@ numbers, and the difference is new on every start. The reasons for finding it th
 in docs/decisions/0012-game-only-stream.md.
 """
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -95,7 +96,7 @@ class LineUp:
         self.lined_up = False
         self._next = 0  # as soon as the sound is whole again
 
-    def step(self, arrived: float, apart: float) -> None:
+    def step(self, apart: float) -> None:
         """Match if it is time to. Call this after each block of the game's sound.
 
         `apart` is how much later the game's frame 0 arrived than the whole PC's, in seconds.
@@ -124,7 +125,7 @@ class LineUp:
         self._emit(
             "lined_up",
             first + PIECE,
-            arrived,
+            time.perf_counter(),  # read after the match, so that a log shows what it cost
             stream="game",
             offset=self.offset,
             score=round(found.score, 3),

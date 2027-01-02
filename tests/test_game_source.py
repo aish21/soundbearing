@@ -75,7 +75,12 @@ def place(recording: np.ndarray, start: int, played: np.ndarray) -> int:
 def listened(pid: int, seconds: float, wrap=lambda on_block: on_block):
     """Capture a program for a while. Returns all of it as one channel, the gaps, the clock."""
     ring, gaps = RingBuffer(blocks=1_000), []  # ten seconds: room for the whole test
-    capture = Capture(ring, lambda _kind, frame, _clock, frames: gaps.append((frame, frames)))
+
+    def emit(kind: str, frame: int, _clock: float, **data) -> None:
+        if kind == "gap":
+            gaps.append((frame, data["frames"]))
+
+    capture = Capture(ring, emit)
     started = time.perf_counter()
     with GameSource(pid, wrap(capture.on_block)) as source:
         time.sleep(seconds)

@@ -18,13 +18,25 @@ class Gap(NamedTuple):
     found: float
 
 
-def captured(arrivals) -> tuple[list[Gap], RingBuffer]:
-    """Feed one block for each arrival time, in seconds, and collect the gaps reported."""
+class Timed(NamedTuple):
+    frame: int
+    sent: float
+    frame_zero: float
+
+
+def captured(arrivals, timed: list[Timed] | None = None) -> tuple[list[Gap], RingBuffer]:
+    """Feed one block for each arrival time, in seconds, and collect the gaps reported.
+
+    Give a list as `timed` to collect the "timed" events as well.
+    """
     ring, gaps = RingBuffer(), []
 
     def emit(kind: str, frame: int, clock: float, **data) -> None:
-        assert kind == "gap"
-        gaps.append(Gap(frame, data["frames"], clock))
+        if kind == "timed" and timed is not None:
+            timed.append(Timed(frame, clock, **data))
+        if kind == "gap":
+            gaps.append(Gap(frame, data["frames"], clock))
+        assert kind in ("gap", "timed")
 
     capture = Capture(ring, emit)
     for arrived in arrivals:
@@ -110,12 +122,59 @@ def test_a_gap_event_says_where_the_silence_was_put_and_when_it_was_found():
     assert not ring.read(gaps[0].start, 5 * BLOCK).samples.any()
 
 
+def test_every_half_second_the_stream_says_when_its_frame_zero_arrived():
+    # Block n holds frames up to (n + 1) * BLOCK and arrives at n / 100 s. So frame 0
+    # arrived 10 ms before the clock began.
+    timed = []
+    captured(every_10_ms(0, 3), timed)
+    assert 4 <= len(timed) <= 6
+    for event in timed:
+        assert event.frame_zero == pytest.approx(-0.01)
+        # Sent in the turn of a block, and about the sound up to the end of that block.
+        assert event.sent == pytest.approx(event.frame / RATE - 0.01)
+    assert np.diff([event.sent for event in timed]) == pytest.approx(0.51, abs=0.011)
+
+
+def test_frame_zero_is_taken_from_the_block_that_was_held_up_least():
+    rng = np.random.default_rng(2)
+    arrivals = [t + rng.uniform(0.0005, 0.003) for t in every_10_ms(0, 2)]
+    timed = []
+    captured(arrivals, timed)
+    before = 0
+    for event in timed:
+        blocks = range(before, event.frame // BLOCK)  # the ones that arrived in this window
+        assert event.frame_zero == min(arrivals[n] - (n + 1) * BLOCK / RATE for n in blocks)
+        before = event.frame // BLOCK
+    assert len({event.frame_zero for event in timed}) == len(timed) > 2
+
+
+@pytest.mark.parametrize("clock_error", [1.001, 0.999])
+def test_frame_zero_follows_two_clocks_drifting_apart(clock_error):
+    timed = []
+    captured((t * clock_error for t in every_10_ms(0, 60)), timed)
+    first, last = timed[0], timed[-1]
+    drifted = (last.frame - first.frame) / RATE * (clock_error - 1)
+    assert abs(drifted) > 0.05
+    assert last.frame_zero - first.frame_zero == pytest.approx(drifted)
+
+
+def test_lost_sound_leaves_frame_zero_where_it_was():
+    timed = []
+    gaps, _ = captured(every_10_ms(0, 1) + every_10_ms(1.05, 3), timed)
+    assert len(gaps) == 1
+    # The window that showed the loss says nothing about the time: its blocks were late.
+    assert gaps[0].found not in [event.sent for event in timed]
+    # Silence took the place of the lost sound, so later frames are numbered as if it had come.
+    assert [event.frame_zero for event in timed] == pytest.approx([-0.01] * len(timed))
+    assert timed[-1].frame > gaps[0].start
+
+
 @pytest.mark.local
 def test_hears_what_the_pc_plays():
     import pyaudiowpatch as pa
 
     ring, gaps = RingBuffer(), []
-    capture = Capture(ring, lambda *event, **data: gaps.append(event))
+    capture = Capture(ring, lambda kind, *_, **__: kind == "gap" and gaps.append(kind))
     rng = np.random.default_rng(0)
     hiss = (rng.standard_normal((2 * RATE, 2)) * 0.003).astype(np.float32).tobytes()
     audio = pa.PyAudio()
@@ -139,7 +198,7 @@ def test_hears_what_the_pc_plays():
 @pytest.mark.local
 def test_keeps_counting_when_nothing_is_playing():
     ring, gaps = RingBuffer(), []
-    capture = Capture(ring, lambda *event, **data: gaps.append(event))
+    capture = Capture(ring, lambda kind, *_, **__: kind == "gap" and gaps.append(kind))
     started = time.perf_counter()
     with WholePcSource(capture.on_block):
         time.sleep(2)

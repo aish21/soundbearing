@@ -52,7 +52,7 @@ class Pipeline:
             self._captures[stream].on_block(data, arrived)
             pc, game = (capture.frame_zero for capture in self._captures)
             if stream == 1 and pc is not None:
-                self.line_up.step(arrived, game - pc)
+                self.line_up.step(game - pc)
 
     def _noticed(self, stream: str, kind: str, frame: int, clock: float, **details) -> None:
         if kind == "gap":
