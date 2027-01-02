@@ -511,7 +511,9 @@ def holds() -> None:
 def gaps_found(heard: Heard) -> list[int]:
     """Give the blocks and their arrival times to the capture code already built."""
     gaps: list[int] = []
-    capture = Capture(RingBuffer(), lambda _kind, _frame, _clock, frames: gaps.append(frames))
+    capture = Capture(
+        RingBuffer(), lambda kind, *_, **data: kind == "gap" and gaps.append(data["frames"])
+    )
     for data, arrived in zip(heard.sound, heard.arrivals, strict=True):
         capture.on_block(data, arrived)
     return gaps
