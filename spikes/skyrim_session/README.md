@@ -35,6 +35,19 @@ Add part names to run only some of them: `setup`, `overlay`, `directions`, `curv
 
 The recordings contain game audio, so they stay out of the repository and OneDrive. The script refuses to run otherwise.
 
+## Lining the two streams up, on real game sound
+
+`line_up_session.py` records both streams through the pipeline while the game is taken through six scenes, then judges every second of the recording ([results](../../docs/results/phase-1-lining-up.md)). Capture runs in a process of its own, so that driving the game never holds it up.
+
+```powershell
+$out = "$env:LOCALAPPDATA\soundbearing-spikes\line_up_session\skyrim"
+& $py spikes/skyrim_session/game.py start
+& $py spikes/skyrim_session/line_up_session.py record $out     # about 10 minutes
+& $py spikes/skyrim_session/game.py quit
+& $py spikes/skyrim_session/line_up_session.py analyse $out    # no game: as often as wanted
+& $py spikes/skyrim_session/line_up_session.py rehearse "$out-rehearsal"   # no game: a hiss
+```
+
 ## Checks that need no game
 
 ```powershell

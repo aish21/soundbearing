@@ -156,7 +156,7 @@ flowchart LR
 
 **What to notice:** the answer is only trusted when nowhere else comes close. A steady note fits equally well one wavelength along, so it is refused, and the last answer is kept. What is matched is the *change* from each sample to the next. Most sound is mostly bass, which changes slowly and fits nearly as well a little to either side; the changes leave that out, and the right place stands out sharply.
 
-On live sound this was [exact to the frame in 12 matches out of 12](results/phase-1-lining-up.md), 1.13 seconds after the game's first sound. After the whole PC lost sound, the streams came back 2 ms further apart, because capture reports a loss to the nearest block: that is why the match is made again. The check every 10 seconds is there for a loss too small for capture to notice. One match costs about 3 ms, and capture waits for it, so the slow first one is made before any sound arrives. The code is in [line_up.py](../src/soundbearing/line_up.py).
+On a live hiss this was [exact to the frame in 12 matches out of 12](results/phase-1-lining-up.md), 1.13 seconds after the game's first sound. In seven and a half minutes of Skyrim it was never wrong, and refused 3 seconds in 304, all of them menu music. After the whole PC lost sound, the streams came back 2 ms further apart, because capture reports a loss to the nearest block: that is why the match is made again. The check every 10 seconds is there for a loss too small for capture to notice. One match costs about 3 ms, and capture waits for it, so the slow first one is made before any sound arrives. The code is in [line_up.py](../src/soundbearing/line_up.py).
 
 ## 7. How an event is recorded
 
