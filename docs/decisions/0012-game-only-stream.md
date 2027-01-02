@@ -35,7 +35,7 @@ One new dependency: comtypes, under the MIT licence, which lets Python call this
 |---|---|---|
 | A. A fixed number in the code | Nothing to build | The game-only stream ran 33 to 42 ms behind with Windows Sonic off and 3 to 13 ms ahead with it on. Each listener also gets its own delay, within about 10 ms, when it starts |
 | B. Windows' timestamps | Would work in silence | On the game-only stream the timestamp means only "10 ms before hand-over". Wrong by 14 to 34 ms |
-| C. Match the sound of one stream against the other | Exact in 10 starts out of 10, with another program playing equally loudly. Works with Windows Sonic on when the front channels carry sound | Needs the game to be making sound. Not yet tried on real game sound: music and steady tones repeat, and may match in more than one place |
+| C. Match the sound of one stream against the other | Exact in 10 starts out of 10, with another program playing equally loudly. Works with Windows Sonic on when the front channels carry sound | Needs the game to be making sound. Music and steady tones repeat, and may match in more than one place. (Since tried on real game sound: see the addition below) |
 
 **Choice: option C.**
 
@@ -55,14 +55,14 @@ A piece of the game-only stream, one second long, is slid along the whole-PC str
 
 **Choice: option 2.**
 
-- **An answer is trusted if it scores at least 0.1, and at least twice the best score anywhere more than 1 ms away.** The second part does nearly all the work. The first is a margin: in 3,640 trials it stopped no wrong answer and refused 435 right ones.
+- **An answer is trusted if it scores at least 0.1, and at least twice the best score anywhere more than 1 ms away.** The second part does nearly all the work. On made-up sounds the first stopped no wrong answer in 3,640 trials and refused 435 right ones. On real game sound it stopped the only wrong answer seen: one in 2,432 matches against sound that did not hold the piece, scoring 0.074.
 - **No answer is given for a silent piece, or when the whole PC is silent under any place** the piece is tried at. Too few places are then left to show that one is better than the rest.
 - **Where to look:** 100 ms either side of the place the arrival times suggest, less the 37 ms by which the game-only stream usually runs behind. That rough answer is also the offset until the first match, and it was within 6 ms of the truth in every live start.
 - **When:** every second until the streams are lined up, then every 10 seconds as a check. After lost sound in either stream the answer is in doubt, and the next match uses only sound from after the loss. The last answer is kept meanwhile. The check every 10 seconds is for a loss of less than half a block, which capture does not notice.
 - **Matching happens in the turn of the block that completes the piece,** under the pipeline's one lock. It is decided by frame numbers and recorded arrival times alone, so a replay lines up identically. It costs about 3 ms, and capture waits for it.
 - **The slow first match is made when the pipeline is created,** before any sound arrives.
 
-On live sound this was exact to the frame in 12 matches out of 12. It also showed why matching again after a loss is needed: capture reports lost sound to the nearest block, so after the whole PC lost 288 ms the streams were 2 ms further apart than before.
+On a live hiss this was exact to the frame in 12 matches out of 12. On seven and a half minutes of Skyrim it lined up 43 times, always at the true offset, and a second-by-second judgement gave 301 right, none wrong and 3 refused. It also showed why matching again after a loss is needed: capture reports lost sound to the nearest block, so after the whole PC lost 288 ms the streams were 2 ms further apart than before.
 
 ## Consequences
 
@@ -75,7 +75,7 @@ On live sound this was exact to the frame in 12 matches out of 12. It also showe
 
 ## What would change it
 
-- Real game sound that is refused too often: then lower the least score, which has only cost right answers so far, or match a longer piece.
+- Play in which the streams are often not lined up, most likely with a loud second program: then lower the least score towards 0.074, below which a wrong answer was accepted, or match a longer piece. Pieces of 2 s were never refused on real sound.
 - A wait of 3 ms that proves too long for capture: then match on another thread, and apply the answer at a frame number fixed in advance, so that a replay still agrees.
 
 - Real game sound that cannot be matched reliably: then match only at sharp onsets, where sound does not repeat.
