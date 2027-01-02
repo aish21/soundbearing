@@ -1,6 +1,6 @@
 # System design
 
-What SoundBearing is, how its parts fit together and how each part is tested. Built so far: the [ring buffer](../src/soundbearing/ring_buffer.py), [whole-PC capture](../src/soundbearing/capture.py), the [game-only source](../src/soundbearing/game_source.py), the [event log](../src/soundbearing/events.py), [recording and replay](../src/soundbearing/recording.py), the [pipeline](../src/soundbearing/pipeline.py) that takes both streams in turn, and [lining the two up](../src/soundbearing/line_up.py). Elsewhere, a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
+What SoundBearing is, how its parts fit together and how each part is tested. Built so far: the [ring buffer](../src/soundbearing/ring_buffer.py), [whole-PC capture](../src/soundbearing/capture.py), the [game-only source](../src/soundbearing/game_source.py), the [event log](../src/soundbearing/events.py), [recording and replay](../src/soundbearing/recording.py), the [pipeline](../src/soundbearing/pipeline.py) that takes both streams in turn, [lining the two up](../src/soundbearing/line_up.py), and [reading delays from the log](../src/soundbearing/latency.py). Elsewhere, a linked result means that a check showed something can work. The order of work is in the [roadmap](roadmap.md).
 
 ## Principles
 
