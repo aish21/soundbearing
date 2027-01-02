@@ -186,7 +186,10 @@ class WholePcSource:
                 speaker = audio.get_default_wasapi_device(d_out=True)
             else:
                 every = audio.get_device_info_generator_by_host_api(host_api_type=pa.paWASAPI)
-                speaker = next(o for o in every if o["name"] == name and o["maxOutputChannels"])
+                named = (o for o in every if o["name"] == name and o["maxOutputChannels"])
+                speaker = next(named, None)
+                if speaker is None:
+                    raise LookupError(f"the capture library has no output called {name}")
             device = audio.get_wasapi_loopback_analogue_by_dict(speaker)
             found = (int(device["defaultSampleRate"]), device["maxInputChannels"])
             if found != (rate, channels):

@@ -64,6 +64,8 @@ def test_with_no_output_at_all_there_is_nothing_to_choose():
 class FakeAudio:
     """Stands in for PyAudio. It has three outputs, and the third has six channels.
 
+    The headset's microphone has the same name as its earphones, as many do.
+
     `log` is shared by every instance: what was opened and closed, in order.
     """
 
@@ -78,7 +80,8 @@ class FakeAudio:
         return self._speaker(MONITOR)
 
     def get_device_info_generator_by_host_api(self, host_api_type: int):
-        return (self._speaker(name) for name in self.channels)
+        yield self._speaker(HEADSET) | {"index": "microphone", "maxOutputChannels": 0}
+        yield from (self._speaker(name) for name in self.channels)
 
     def get_wasapi_loopback_analogue_by_dict(self, speaker: dict) -> dict:
         return speaker | {"maxInputChannels": speaker["maxOutputChannels"]}
@@ -181,6 +184,12 @@ def test_starting_on_an_output_it_cannot_use_is_not_the_end(windows):
         assert source.output is None and isinstance(source.error, ValueError)
         windows.now = seen(playing=(MONITOR,), present=(MONITOR, SURROUND))
         assert until(lambda: source.output == MONITOR)
+
+
+def test_an_output_the_capture_library_does_not_know_is_named_in_the_reason(windows):
+    windows.now = seen(playing=("elsewhere",), present=(MONITOR, "elsewhere"))
+    with following() as source:
+        assert source.output is None and "elsewhere" in str(source.error)
 
 
 def test_with_no_output_at_all_it_waits_for_one(windows):
