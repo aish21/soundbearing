@@ -32,6 +32,28 @@ def test_blocks_and_arrival_times_come_back_exactly(tmp_path):
     assert replayed(tmp_path / "a.sbrec") == sent
 
 
+def test_blocks_of_two_streams_come_back_in_the_order_recorded_each_to_its_own(tmp_path):
+    order = [0, 1, 1, 0, 0, 1, 0, 1, 1, 1]
+    with Recorder(tmp_path / "a.sbrec") as recorder:
+        for n, stream in enumerate(order):
+            recorder.on_block(sound(n), n / 100, stream)
+    came = []
+    count = Recording(tmp_path / "a.sbrec").replay(
+        lambda data, arrived: came.append((0, data, arrived)),
+        lambda data, arrived: came.append((1, data, arrived)),
+    )
+    assert count == len(order)
+    assert came == [(stream, sound(n), n / 100) for n, stream in enumerate(order)]
+
+
+def test_a_stream_with_nothing_to_take_it_is_refused(tmp_path):
+    with Recorder(tmp_path / "a.sbrec") as recorder:
+        recorder.on_block(sound(0), 0.0)
+        recorder.on_block(sound(1), 0.01, stream=1)
+    with pytest.raises(ValueError, match="holds stream 1"):
+        Recording(tmp_path / "a.sbrec").replay(lambda data, arrived: None)
+
+
 def test_a_recording_knows_its_format(tmp_path):
     with Recorder(tmp_path / "a.sbrec", rate=44_100, block_frames=441, channels=2) as recorder:
         recorder.on_block(sound(0, 441), 1.0)
@@ -69,8 +91,9 @@ def test_a_recording_from_a_newer_version_is_refused(tmp_path):
     with Recorder(tmp_path / "a.sbrec"):
         pass
     content = (tmp_path / "a.sbrec").read_bytes()
-    (tmp_path / "a.sbrec").write_bytes(content.replace(b'"version": 1', b'"version": 2'))
-    with pytest.raises(ValueError, match="version 2"):
+    assert b'"version": 2' in content
+    (tmp_path / "a.sbrec").write_bytes(content.replace(b'"version": 2', b'"version": 3'))
+    with pytest.raises(ValueError, match="version 3"):
         Recording(tmp_path / "a.sbrec")
 
 
