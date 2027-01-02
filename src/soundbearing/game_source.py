@@ -162,7 +162,7 @@ _SILENT = 0x2
 _IEEE_FLOAT = 3
 
 
-def _activate(pid: int) -> "IAudioClient":
+def _activate(pid: int) -> IAudioClient:
     """Ask Windows for a stream of this program's sound, and of any program it started."""
     params = AUDIOCLIENT_ACTIVATION_PARAMS(_PROCESS_LOOPBACK, pid, 0)
     wrapped = PROPVARIANT(_VT_BLOB, (0, 0, 0), ctypes.sizeof(params), ctypes.addressof(params))

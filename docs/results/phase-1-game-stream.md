@@ -1,7 +1,7 @@
 # Hearing the game alone, and lining it up with the whole PC
 
 - **Date:** 2 January 2027
-- **Commit:** `884e167`
+- **Commit:** `884e167`; the hold-up placement test and the rows for the finished source were added at `caa854f`
 - **Hardware:** Ryzen 5 7600 (6 cores), 32 GB RAM, Windows 11 build 26300. Background load was 7 to 10% of the CPU when checked at the end.
 - **Output:** DELL S2721QS over NVIDIA High Definition Audio, 2 channels, 48 kHz
 - **Used by:** [decision 0012](../decisions/0012-game-only-stream.md)
@@ -9,10 +9,11 @@
 
 ## Answers
 
-1. **Three ways of hearing one program all deliver a complete stream:** proc-tap, cspa, and asking Windows directly. They differ in what happens when something goes wrong, and in how much of the code is ours to read.
-2. **The game-only stream does not run a fixed time behind the whole PC.** It ran 33 to 40 ms behind with Windows Sonic off and 3 to 13 ms *ahead* with it on. Each listener also gets its own delay, anywhere in a range of about 10 ms, when it starts.
+1. **Three ways of hearing one program all deliver a complete stream:** proc-tap, cspa, and asking Windows directly. They differ in what they report when something goes wrong, and in how much of the code is ours to read.
+2. **The game-only stream does not run a fixed time behind the whole PC.** It ran 33 to 42 ms behind with Windows Sonic off and 3 to 13 ms *ahead* with it on. Each listener also gets its own delay, anywhere in a range of about 10 ms, when it starts.
 3. **Windows' timestamps cannot line the two streams up.** Matching the sound of one stream against the other can: it was exact in 10 starts out of 10.
 4. **Windows Sonic adds 50 ms to the whole-PC stream,** and Windows will say whether it is switched on.
+5. **A reader that is held up loses sound cleanly, as long as it is not holding a packet at the time.** The loss check already built then finds it exactly.
 
 ## The test
 
@@ -22,7 +23,7 @@ Five listeners run at once: the whole-PC capture as built, a second whole-PC lis
 
 ## Is the stream complete?
 
-In all 10 starts, every way delivered 5.95 to 6.00 seconds of frames, within 0.01 seconds of the clock. Every packet held 480 frames. Nothing was lost or repeated. The time between packets had a median of 10.0 to 10.3 ms, and was never longer than 19.0 ms.
+In the first 10 starts, every way delivered 5.95 to 6.00 seconds of frames, within 0.01 seconds of the clock. Every packet held 480 frames. Nothing was lost or repeated. The time between packets had a median of 10.0 to 10.3 ms, and was never longer than 19.0 ms.
 
 ## How far behind is it?
 
@@ -48,6 +49,16 @@ Delay is from the moment the helper hands a sound to Windows until Python has it
 | cspa | 65.3, 66.4, 62.2, 62.9, 65.8 | -5.7, -4.4, -8.8, -8.1, -5.1 |
 | Windows directly | 65.3, 58.1, 63.7, 65.7, 67.6 | -5.7, -13.0, -7.2, -4.9, -3.4 |
 
+**The finished source,** in a third run of five starts with Windows Sonic off. It ran beside the prototype it was built from, "Windows directly":
+
+| Way | Delay ms | Behind the whole PC ms |
+|---|---|---|
+| Whole PC, as built | 18.3, 18.3, 18.3, 18.2, 18.3 | |
+| Windows directly | 65.4, 66.7, 67.7, 63.6, 61.1 | 39.3, 40.5, 41.5, 37.2, 34.9 |
+| The game-only source as built | 65.4, 59.7, 61.0, 66.2, 62.6 | 39.3, 33.5, 34.9, 40.1, 36.3 |
+
+It delivered 5.99 seconds of frames in each start, with nothing lost or repeated.
+
 - **The whole-PC stream is steady:** the same delay to within 0.2 ms in every start.
 - **The game-only stream is not.** In one start, three listeners on the same program were up to 8 ms apart. So the delay is set for each listener when it starts, and the library makes no difference to it.
 - **Windows Sonic delays the whole-PC stream by 50 ms** and leaves the game-only stream alone. This is the delay that the [Phase 0 test](phase-0-virtual-surround.md) did not measure. It means the game-only stream can arrive first.
@@ -58,7 +69,7 @@ Asked directly, Windows gives each packet a timestamp and a position. The positi
 
 | | Game-only stream | Whole-PC stream |
 |---|---|---|
-| Packet arrives, compared with its timestamp | 10.0 to 10.6 ms after | 10.8 ms before, steady to 0.2 ms |
+| Packet arrives, compared with its timestamp | 9.8 to 11.7 ms after | 10.8 ms before, steady to 0.2 ms |
 | Gap between timestamps | Exactly 10 ms | 10 ms, to within 0.07 ms |
 
 The game-only timestamp is only "10 ms before the packet was handed over". It moves with the listener's own delay, so it says nothing about when the sound was played. Lining the streams up from the two sets of timestamps was wrong by 13.5 to 18.2 ms with Sonic off, and by -33.7 to -23.8 ms with it on.
@@ -87,19 +98,33 @@ A helper played a different hiss in chosen channels of an eight-channel stream.
 
 ## When the listener is held up
 
-Each listener was held up once, for 1.5 seconds, as a busy PC might do. Run once with Sonic on and once with it off, with the same results except where two figures are given.
+Windows hands sound over a packet at a time. A reader checks a packet out, copies it and hands it back. Where a hold-up lands decides what Windows does. Nine readers ran at once, each held up in a different way, 2 seconds into a run of 6.5 seconds.
 
-| Way | Seconds of frames in 7.0 | What the stream holds | What the way reported | Found by the capture code already built |
+| Hold-up | Between packets | While a packet is checked out |
+|---|---|---|
+| 20 ms, 35 ms | Nothing lost | |
+| 50 ms | 20 ms lost | Nothing lost |
+| 150 ms | | Nothing lost |
+| 300 ms | 270 ms lost | Spoiled: about 20 packets of sound, three of them out of place, then 220 ms of silence, then sound 90 ms later than its frame number says |
+| 300 ms, three times | 270 ms lost each time, and no lasting delay | Spoiled each time, ending 70 ms late |
+
+- **Between packets, Windows keeps about 30 ms and drops the rest.** Fewer frames arrive, and the sound that follows is where it should be.
+- **With a packet checked out, Windows is patient up to 150 ms.** At 300 ms it sends fragments and silence, keeps the count of frames equal to the clock, and leaves the stream late. A count that matches the clock gives the [loss check](phase-1-lost-sound.md) nothing to find.
+- **So the source hands each packet back before doing anything else,** and times how long it was out. Past 150 ms it throws the stream away and opens a fresh one.
+
+Each listener was then held up between packets for 1.5 seconds, once. Run with Windows Sonic off.
+
+| Way | Seconds of frames in 7.0 | Sound missing ms | What the way reported | Found by the capture code already built, ms |
 |---|---|---|---|---|
-| proc-tap | 5.51 | 1,470 ms missing | Nothing | 1,470 ms |
-| cspa | 5.53 | 1,460 ms missing | Block numbers jump from 200 to 346, which is 1,460 ms. Also "device changed", eight times | 1,460 ms |
-| Windows directly | 6.99 | 1,400 ms of silence put in by Windows. After it, sound arrives 80 or 90 ms later than its frame number says | Nothing: no flag, and no jump in the timestamps | Nothing |
+| proc-tap | 5.51 | 1,470 | Nothing | 1,470 |
+| cspa | 5.53 | 1,460 | Block numbers jump from 200 to 346, which is 1,460 ms. Also "device changed", eight times | 1,460 |
+| Windows directly | 5.52 | 1,470 | Its timestamps jump by 1,470.0 ms | 1,470 |
+| The game-only source as built | 5.52 | 1,470 | Nothing: it does not read the timestamps | 1,470 |
 
-- **proc-tap and cspa lose the sound and deliver fewer frames.** The [check built for the whole-PC stream](phase-1-lost-sound.md) found the loss exactly, from the block arrival times alone.
-- **Asked directly, Windows keeps the count right by putting silence in,** which is what our capture does too. But it does not say so, and it leaves the stream 80 or 90 ms late. A count that matches the clock gives our check nothing to find.
+- **The [check built for the whole-PC stream](phase-1-lost-sound.md) found every loss exactly,** from the block arrival times alone.
 - **The buffer size asked for made no difference:** 0.2 seconds and 1 second gave the same result.
-- **Not explained:** proc-tap uses the same Windows interface and behaves differently.
 - **The repeated "device changed" from cspa** is what [decision 0009](../decisions/0009-whole-pc-capture.md) saw and did not investigate. It did not appear in any of the 10 ordinary starts.
+- **A correction.** This page first reported that Windows, asked directly, put silence in and ran 80 to 90 ms late after this hold-up, and that the difference from proc-tap was not explained. That test held a packet checked out during the hold-up; proc-tap hands its packet back first. The first table shows both cases.
 
 ## When the game is quiet, and when it exits
 
@@ -110,21 +135,23 @@ The helper was open and silent, then played for 3 seconds, then was silent, then
 | proc-tap | Zeros, all frames | All frames | Zeros, all frames | Zeros for ever |
 | cspa | Zeros, all frames | All frames | Zeros, all frames | Ends the stream within 0.2 seconds |
 | Windows directly | Zeros, all frames | All frames | Zeros, all frames | Zeros for ever |
+| The game-only source as built | Zeros, all frames | All frames | Zeros, all frames | Stops within 0.3 seconds, and says that it has ended |
 
 The game-only stream keeps counting in silence without help, so it needs no [silent stream](phase-1-silent-stream.md) of its own.
 
 ## Cost
 
-Each way alone for 6 seconds. CPU time for the whole process, in ms for each second, in two runs.
+Each way alone for 6 seconds. CPU time for the whole process, in ms for each second, in three runs.
 
-| Way | Run 1 | Run 2 |
-|---|---|---|
-| proc-tap | 28.6 | 13.0 |
-| cspa | 7.8 | 15.6 |
-| Windows directly, woken by Windows | 2.6 | 0.0 |
-| Windows directly, asking every 2 ms | 0.0 | 2.6 |
+| Way | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| proc-tap | 28.6 | 13.0 | 20.8 |
+| cspa | 7.8 | 15.6 | 5.2 |
+| Windows directly, woken by Windows | 2.6 | 0.0 | 5.2 |
+| Windows directly, asking every 2 ms | 0.0 | 2.6 | 2.6 |
+| The game-only source as built | | | 2.6 |
 
-Windows counts CPU time in steps of about 16 ms, which is 2.6 ms a second here. Asking Windows directly was the lowest in both runs. The other two cannot be ranked. All are below 3% of one core.
+Windows counts CPU time in steps of about 16 ms, which is 2.6 ms a second here. Asking Windows directly was the lowest, or equal lowest, in every run. proc-tap was above it in every run. All are below 3% of one core.
 
 ## Method
 
@@ -132,6 +159,7 @@ Windows counts CPU time in steps of about 16 ms, which is 2.6 ms a second here. 
 $py = "$env:USERPROFILE\anaconda3\envs\soundbearing-spikes\python.exe"
 & $py spikes/game_stream.py            # five starts, every way at once
 & $py spikes/game_stream.py stall      # each listener held up once
+& $py spikes/game_stream.py holds      # where a hold-up lands, and for how long
 & $py spikes/game_stream.py life       # a game that starts late and exits
 & $py spikes/game_stream.py alone      # each way alone, with its CPU time
 & $py spikes/game_stream.py surround   # needs Windows Sonic switched on
@@ -148,5 +176,7 @@ Windows Sonic had stayed on since the [Phase 0 surround test](phase-0-virtual-su
 - **A test program playing noise, not Skyrim.** Noise is the easiest sound to match. Music and steady tones repeat, and may give more than one good match.
 - **Six seconds a start, five starts in each state,** on one PC and one output.
 - **Only Windows Sonic.** Other virtual surround may delay the whole-PC stream by a different amount.
-- **The hold-up result for Windows directly is measured, not understood.**
+- **Why Windows treats the two kinds of hold-up differently is not known.** The behaviour was the same in two runs. Microsoft's documentation was not searched for it.
+- **Between 150 and 300 ms with a packet checked out** was not measured. The source treats anything past 150 ms as spoiled.
+- **Another program playing loudly hides the test sound** in the whole-PC stream, and the comparison then cannot run. That is a limit of this test. Whether it is also a limit of matching the two streams in real use is not known.
 - **The CPU figures are too coarse** to say more than which way was lowest.
