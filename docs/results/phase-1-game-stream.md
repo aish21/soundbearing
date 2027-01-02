@@ -4,6 +4,7 @@
 - **Commit:** `884e167`
 - **Hardware:** Ryzen 5 7600 (6 cores), 32 GB RAM, Windows 11 build 26300. Background load was 7 to 10% of the CPU when checked at the end.
 - **Output:** DELL S2721QS over NVIDIA High Definition Audio, 2 channels, 48 kHz
+- **Used by:** [decision 0012](../decisions/0012-game-only-stream.md)
 - **Follows:** [decision 0005](../decisions/0005-capture-the-pc-and-the-game.md), which needs a second stream that hears only the game, and [decision 0009](../decisions/0009-whole-pc-capture.md), which left its library to be chosen after a direct test
 
 ## Answers
