@@ -134,6 +134,26 @@ def test_sound_in_one_ear_only_is_enough():
         assert [found for _, found in lined_up(events)] == [12_345]
 
 
+def test_the_slow_first_match_is_made_before_any_sound_arrives(monkeypatch):
+    # numpy sets itself up the first time it transforms sound of some length, and capture
+    # would wait for that. A pipeline that has just been made must already have done it.
+    blocks = session(noise(2 * RATE, bass=1), 12_345)
+    lengths = []
+    transform = np.fft.rfft
+
+    def noting_the_length(sound: np.ndarray, size: int) -> np.ndarray:
+        lengths.append(size)
+        return transform(sound, size)
+
+    monkeypatch.setattr(np.fft, "rfft", noting_the_length)
+    Pipeline(lambda *_, **__: None)
+    made_ready = set(lengths)
+    assert made_ready
+    del lengths[:]
+    assert run(blocks)[0].line_up.lined_up
+    assert set(lengths) == made_ready
+
+
 def test_before_the_first_match_the_arrival_times_give_a_rough_answer():
     blocks = session(noise(RATE), 12_345)  # too short for a match
     pipeline, events = run(blocks)

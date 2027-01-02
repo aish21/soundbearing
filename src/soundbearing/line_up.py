@@ -80,6 +80,10 @@ class LineUp:
         self._matched = False  # ever
         self._next = 0  # the game's frame where the next piece to match begins, at the earliest
         self._clear_from = {"pc": 0, "game": 0}  # where each stream's sound is whole again
+        # Capture waits while a match is made. The first one costs twice as much, because
+        # numpy sets itself up then: so make it now, before there is any sound to keep waiting.
+        ticks = (-1.0) ** np.arange(PIECE + 2 * SEARCH)
+        fit(ticks[:PIECE], ticks)
 
     def gap(self, stream: str, ends: int) -> None:
         """Say that `stream` lost sound, replaced by silence up to its frame `ends`.
@@ -129,4 +133,5 @@ class LineUp:
 
 
 def _one_channel(samples: np.ndarray) -> np.ndarray:
-    return samples.sum(axis=1, dtype=np.float64)
+    # Both ears added together. Written out, which is several times faster than numpy's sum.
+    return samples[:, 0].astype(np.float64) + samples[:, 1]
