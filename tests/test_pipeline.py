@@ -46,7 +46,7 @@ def test_lost_sound_is_reported_with_the_stream_it_was_lost_from():
     for n in range(300):
         pipeline.on_pc_block(sound(n), n / 100)
         # Three blocks of the game's sound never come, a second in.
-        pipeline.on_game_block(sound(n), n / 100 + (0.03 if n >= 100 else 0))
+        pipeline.on_game_block(sound(1_000 + n), n / 100 + (0.03 if n >= 100 else 0))
     assert [(kind, data) for kind, _, data in events] == [
         ("gap", {"stream": "game", "frames": 3 * BLOCK})
     ]
@@ -88,6 +88,19 @@ def test_blocks_are_handled_in_the_order_they_are_recorded_in(tmp_path, monkeypa
     assert len(recorded) == 300
     assert {stream for stream, _ in recorded[:150]} == {0, 1}  # or the threads never overlapped
     assert handled == recorded
+
+
+def test_the_streams_are_lined_up_in_a_block_s_turn(monkeypatch):
+    # Matching reads both rings, so it must not run while the other stream's block is handled.
+    pipeline = Pipeline(lambda *event, **data: None)
+    in_turn = []
+    monkeypatch.setattr(
+        pipeline.line_up, "step", lambda arrived, apart: in_turn.append(pipeline._turn.locked())
+    )
+    for n in range(3):
+        pipeline.on_pc_block(sound(n), n / 100)
+        pipeline.on_game_block(sound(n), n / 100)
+    assert in_turn == [True] * 3
 
 
 def test_a_replay_of_both_streams_gives_the_same_sound_and_events(tmp_path):
