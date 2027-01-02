@@ -5,6 +5,9 @@ output is switched to another device, and four seconds later it is switched back
 run as built, into the pipeline as built, and what each stream delivered is laid out
 afterwards: sound, silence, and how much went missing.
 
+The first three cases are the tool before it followed the game, and a prototype. The last two
+are the tool as now built.
+
 The default is switched through the interface that the Windows sound settings use, which
 Microsoft does not document (pycaw wraps it). Only the defaults for ordinary sound and for
 media are switched. The one for calls is left alone. Both are put back at the end, whatever
@@ -37,11 +40,14 @@ from soundbearing.pipeline import Pipeline
 ROLES = (ERole.eConsole, ERole.eMultimedia)  # ordinary sound and media, but not calls
 BEFORE, BETWEEN, AFTER = 4, 4, 4  # seconds: on the first device, on the other, back again
 UNPLUG = 40  # seconds in which somebody pulls the plug and puts it back
-# name: does the game move to the new device, and does the tool open its capture again?
+# name: does the game move to the new device? Does the tool open its capture again whenever
+# the default changes, as the first prototype did? Does it follow the game, as now built?
 CASES = {
-    "The game stays where it was": (False, False),
-    "The game moves to the new device": (True, False),
-    "The game moves, and the tool opens its capture again": (True, True),
+    "The game stays where it was": (False, False, False),
+    "The game moves to the new device": (True, False, False),
+    "The game moves, and the tool opens its capture again": (True, True, False),
+    "The game stays, and the tool follows the game": (False, False, True),
+    "The game moves, and the tool follows the game": (True, False, True),
 }
 
 
@@ -166,7 +172,7 @@ class Told(MMNotificationClient):
 
 
 def one_case(number: int, name: str, other: str, folder: Path, unplug: bool = False) -> str:
-    moves, reopens = CASES[name]
+    moves, reopens, follows = CASES[name]
     home = default()
     # Each step: how long to wait, then which device to make the default, if any.
     steps = ((BEFORE, other), (BETWEEN, home), (AFTER, None))
@@ -195,7 +201,7 @@ def one_case(number: int, name: str, other: str, folder: Path, unplug: bool = Fa
     told, seen, reopened, stop = Told(), [], [], threading.Event()
     enumerator = AudioUtilities.GetDeviceEnumerator()
     enumerator.RegisterEndpointNotificationCallback(told)
-    whole_pc = [WholePcSource(on_pc).__enter__()]
+    whole_pc = [WholePcSource(on_pc, game=playing.pid if follows else None).__enter__()]
 
     problems: list[tuple[float, str]] = []
 
@@ -226,6 +232,12 @@ def one_case(number: int, name: str, other: str, folder: Path, unplug: bool = Fa
                     problems.append((time.perf_counter(), f"{type(error).__name__}: {error}"))
             reopened.append((seen[-1], time.perf_counter()))
 
+    def both() -> str:
+        """Where the game's sound is, and where the tool is listening."""
+        source = whole_pc[0]
+        return (f"{playing_on(playing.pid)}. The tool listens on {source.output}, "
+                f"error {source.error}")  # fmt: skip
+
     watcher = threading.Thread(target=watch)
     switched, where = [], []
     try:
@@ -236,11 +248,10 @@ def one_case(number: int, name: str, other: str, folder: Path, unplug: bool = Fa
                 if unplug:
                     for _ in range(wait // 4):  # look every four seconds
                         time.sleep(4)
-                        where.append(f"at {time.perf_counter() - began:.0f} s, "
-                                     + playing_on(playing.pid))  # fmt: skip
+                        where.append(f"at {time.perf_counter() - began:.0f} s, {both()}")
                     continue
                 time.sleep(wait - 1)
-                where.append(playing_on(playing.pid))
+                where.append(both())
                 time.sleep(1)
                 if device:
                     switched.append(time.perf_counter())
@@ -334,8 +345,8 @@ def main() -> None:
     try:
         with tempfile.TemporaryDirectory() as folder:
             if sys.argv[1:] == ["unplug"]:
-                name = list(CASES)[2]
-                print("\n" + one_case(3, name, other, Path(folder), unplug=True), flush=True)
+                name = list(CASES)[4]
+                print("\n" + one_case(5, name, other, Path(folder), unplug=True), flush=True)
                 return
             for number, name in enumerate(CASES, 1):
                 print("\n" + one_case(number, name, other, Path(folder)), flush=True)
